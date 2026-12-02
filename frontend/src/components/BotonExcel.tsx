@@ -27,7 +27,7 @@ export default function BotonExcel({ descargar, onExpira, texto = "Descargar Exc
 
   return (
     <span className="boton-excel">
-      <button type="button" className={className} onClick={clic} disabled={generando}>
+      <button type="button" className={className} onClick={clic} disabled={generando} data-leyenda="Descarga un archivo Excel">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="m9 13 4 5M13 13l-4 5" />
         </svg>

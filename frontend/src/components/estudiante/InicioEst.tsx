@@ -78,7 +78,7 @@ export default function InicioEst({ onExpira, irA }: Props) {
             {avisos.map((a) => (
               <li key={a.texto} className={a.urgente ? "con-pendiente" : ""} style={{ gridTemplateColumns: "1fr auto" }}>
                 <span className="pendiente-texto">{a.texto}</span>
-                <button className="btn-ghost chico" onClick={() => irA(a.destino)}>
+                <button className="btn-ghost chico" onClick={() => irA(a.destino)} data-leyenda="Ir a esa sección">
                   {a.accion}
                 </button>
               </li>

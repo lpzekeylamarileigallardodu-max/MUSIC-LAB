@@ -5,7 +5,7 @@ export default function Estado({ cargando, error, onReintentar }: Props) {
     return (
       <div className="notice error estado-error">
         <span>{error}</span>
-        <button className="btn-ghost chico" onClick={onReintentar}>
+        <button className="btn-ghost chico" onClick={onReintentar} data-leyenda="Volver a cargar los datos">
           Reintentar
         </button>
       </div>

@@ -90,7 +90,7 @@ function FilaEvaluacion({ ev, onGuardada, onAviso, onExpira }: FilaProps) {
         {errorFila && <div className="sub alerta">{errorFila}</div>}
       </td>
       <td className="acciones">
-        <button className="btn-ghost chico" disabled={!sucio || guardando} onClick={guardar}>
+        <button className="btn-ghost chico" disabled={!sucio || guardando} onClick={guardar} data-leyenda="Guardar la nota y el comentario">
           {guardando ? "Guardando…" : "Guardar"}
         </button>
       </td>
@@ -151,7 +151,7 @@ function ListaEvaluaciones({ idCurso, onExpira }: { idCurso: number; onExpira: (
             Fecha
             <input className="input-chico" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </label>
-          <button className="btn-primary" type="submit" disabled={creando || nombre.trim() === ""}>
+          <button className="btn-primary" type="submit" disabled={creando || nombre.trim() === ""} data-leyenda="Crea la evaluación para todo el curso">
             {creando ? "Creando…" : "Crear para todos los alumnos"}
           </button>
         </form>

@@ -13,6 +13,7 @@ import EvaluacionesDoc from "./EvaluacionesDoc";
 import MaterialDoc from "./MaterialDoc";
 import MiHorario from "../horario/MiHorario";
 import { docHorario } from "../../api";
+import { useIrASeccion } from "../Notificaciones";
 
 export type SeccionDoc = "inicio" | "cursos" | "horario" | "alumnos" | "asistencia" | "evaluaciones" | "material";
 
@@ -34,6 +35,8 @@ const MENU: { id: SeccionDoc; titulo: string; icono: ReactNode }[] = [
 
 export default function PanelDocente({ sesion, onSesionExpirada }: Props) {
   const [seccion, setSeccion] = useState<SeccionDoc>("inicio");
+  const [vuelta, setVuelta] = useState(0);
+  useIrASeccion(setSeccion);
   const actual = MENU.find((m) => m.id === seccion) ?? MENU[0];
 
   const props = { onExpira: onSesionExpirada };
@@ -51,7 +54,10 @@ export default function PanelDocente({ sesion, onSesionExpirada }: Props) {
               key={m.id}
               className={m.id === actual.id ? "panel-item activo" : "panel-item"}
               aria-current={m.id === actual.id ? "page" : undefined}
-              onClick={() => setSeccion(m.id)}
+              onClick={() => {
+                setSeccion(m.id);
+                setVuelta((v) => v + 1);
+              }}
             >
               {m.icono}
               {m.titulo}
@@ -60,10 +66,10 @@ export default function PanelDocente({ sesion, onSesionExpirada }: Props) {
         </nav>
       </aside>
 
-      <main className="panel-contenido">
+      <main className="panel-contenido" key={vuelta}>
         <h1>{actual.id === "inicio" ? `Hola, ${sesion.nombre.split(" ")[0]}` : actual.titulo}</h1>
         {actual.id === "inicio" && <InicioDoc {...props} irA={setSeccion} />}
-        {actual.id === "cursos" && <CursosDoc {...props} />}
+        {actual.id === "cursos" && <CursosDoc {...props} irA={setSeccion} docente={sesion.nombre} />}
         {actual.id === "horario" && (
           <MiHorario cargar={docHorario} onExpira={onSesionExpirada} mostrarDocente={false}
             vacio="Tus cursos todavía no tienen horarios asignados." />

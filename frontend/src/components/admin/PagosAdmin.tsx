@@ -28,7 +28,9 @@ function FilaComprobante({ p, ocupado, onAprobar, onRechazar }: {
   const [obs, setObs] = useState("");
   const [viendoFoto, setViendoFoto] = useState(false);
 
-  const fotoPropia = p.urlComprobante?.startsWith("/api/archivos/") ?? false;
+  const idDrive = p.urlComprobante?.match(/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)\/view/)?.[1];
+  const fotoPropia = (p.urlComprobante?.startsWith("/api/archivos/") ?? false) || idDrive !== undefined;
+  const imagen = idDrive ? `https://drive.google.com/thumbnail?id=${idDrive}&sz=w1600` : p.urlComprobante ?? "";
 
   return (
     <tr>
@@ -43,12 +45,12 @@ function FilaComprobante({ p, ocupado, onAprobar, onRechazar }: {
         {p.metodoPago}
         <div className="sub">{p.nroComprobante ?? "Sin número"}</div>
         {p.urlComprobante && fotoPropia && (
-          <button type="button" className="miniatura-comprobante" onClick={() => setViendoFoto(true)} title="Ver comprobante">
-            <img src={p.urlComprobante} alt={`Comprobante de ${p.estudiante}`} loading="lazy" />
+          <button type="button" className="miniatura-comprobante" onClick={() => setViendoFoto(true)} data-leyenda="Ver comprobante en grande">
+            <img src={imagen} alt={`Comprobante de ${p.estudiante}`} loading="lazy" referrerPolicy="no-referrer" />
           </button>
         )}
         {p.urlComprobante && !fotoPropia && (
-          <a className="sub enlace" href={p.urlComprobante} target="_blank" rel="noreferrer">Ver comprobante</a>
+          <a className="sub enlace" href={p.urlComprobante} target="_blank" rel="noreferrer" data-leyenda="Abre el comprobante en otra pestaña">Ver comprobante</a>
         )}
         {viendoFoto && p.urlComprobante && (
           <div className="overlay" onClick={() => setViendoFoto(false)}>
@@ -56,16 +58,16 @@ function FilaComprobante({ p, ocupado, onAprobar, onRechazar }: {
               <div className="modal-header">
                 <h2>Comprobante de pago</h2>
                 <p>{p.estudiante} · {p.curso} · debe {bs(esperado)}</p>
-                <button className="close-btn" onClick={() => setViendoFoto(false)} aria-label="Cerrar">✕</button>
+                <button className="close-btn" onClick={() => setViendoFoto(false)} aria-label="Cerrar" data-leyenda="Cerrar">✕</button>
               </div>
               <div className="modal-body">
-                <a href={p.urlComprobante} target="_blank" rel="noreferrer" title="Abrir en tamaño completo">
-                  <img className="foto-comprobante" src={p.urlComprobante} alt={`Comprobante de ${p.estudiante}`} />
+                <a href={p.urlComprobante} target="_blank" rel="noreferrer" data-leyenda="Abrir en tamaño completo">
+                  <img className="foto-comprobante" src={imagen} alt={`Comprobante de ${p.estudiante}`} referrerPolicy="no-referrer" />
                 </a>
                 <p className="sub">{p.metodoPago} · {p.nroComprobante ?? "Sin número"} · enviado el {fechaHora(p.fecha)}</p>
                 <div className="grupo">
-                  <button className="btn-primary" disabled={ocupado} onClick={() => { setViendoFoto(false); setModo("aprobar"); }}>Sí pagó: aprobar</button>
-                  <button className="btn-ghost btn-peligro" disabled={ocupado} onClick={() => { setViendoFoto(false); setModo("rechazar"); }}>No pagó: rechazar</button>
+                  <button className="btn-primary" disabled={ocupado} data-leyenda="Marca la cuota como pagada" onClick={() => { setViendoFoto(false); setModo("aprobar"); }}>Sí pagó: aprobar</button>
+                  <button className="btn-ghost btn-peligro" disabled={ocupado} data-leyenda="Rechaza el comprobante y avisa al estudiante" onClick={() => { setViendoFoto(false); setModo("rechazar"); }}>No pagó: rechazar</button>
                 </div>
               </div>
             </div>
@@ -89,8 +91,8 @@ function FilaComprobante({ p, ocupado, onAprobar, onRechazar }: {
                 onChange={(e) => setMonto(e.target.value)} required autoFocus />
             </label>
             <div className="grupo">
-              <button type="submit" className="btn-ghost chico" disabled={ocupado}>Confirmar</button>
-              <button type="button" className="btn-ghost chico" onClick={() => setModo("ver")}>Cancelar</button>
+              <button type="submit" className="btn-ghost chico" disabled={ocupado} data-leyenda="Confirmar la aprobación del pago">Confirmar</button>
+              <button type="button" className="btn-ghost chico" onClick={() => setModo("ver")} data-leyenda="Volver sin cambiar nada">Cancelar</button>
             </div>
           </form>
         )}
@@ -105,8 +107,8 @@ function FilaComprobante({ p, ocupado, onAprobar, onRechazar }: {
             <input className="input-chico" placeholder={codigo === "OTRO" ? "Explica el motivo" : "Observación (opcional)"}
               value={obs} onChange={(e) => setObs(e.target.value)} required={codigo === "OTRO"} maxLength={500} />
             <div className="grupo">
-              <button type="submit" className="btn-ghost chico btn-peligro" disabled={ocupado}>Rechazar</button>
-              <button type="button" className="btn-ghost chico" onClick={() => setModo("ver")}>Cancelar</button>
+              <button type="submit" className="btn-ghost chico btn-peligro" disabled={ocupado} data-leyenda="Confirmar el rechazo">Rechazar</button>
+              <button type="button" className="btn-ghost chico" onClick={() => setModo("ver")} data-leyenda="Volver sin cambiar nada">Cancelar</button>
             </div>
           </form>
         )}
@@ -164,7 +166,7 @@ export default function PagosAdmin({ onExpira }: Props) {
             {meses.map((m) => <option key={m.valor} value={m.valor}>{m.texto}</option>)}
           </select>
         </label>
-        <button className="btn-ghost chico" disabled={ocupado} onClick={generar}>Generar</button>
+        <button className="btn-ghost chico" disabled={ocupado} onClick={generar} data-leyenda="Genera las cuotas del mes para todos los inscritos">Generar</button>
         <span className="separador" style={{ flex: 1 }} />
         <BotonExcel descargar={() => descargarReporteAdmin("cuotas")} onExpira={onExpira} texto="Excel de cuotas" />
         <BotonExcel descargar={() => descargarReporteAdmin("pagos")} onExpira={onExpira} texto="Excel de pagos" />

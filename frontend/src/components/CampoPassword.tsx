@@ -27,6 +27,7 @@ export default function CampoPassword({ name, placeholder, minLength, maxLength 
         className="ojo-btn"
         onClick={() => setVisible(!visible)}
         aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+        data-leyenda={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
       >
         {visible ? <IconOjo size={20} /> : <IconOjoTachado size={20} />}
       </button>

@@ -65,7 +65,7 @@ export default function MaterialEst({ onExpira }: Props) {
                 </div>
               </div>
               {href ? (
-                <a className="btn-ghost chico" href={href} target="_blank" rel="noopener noreferrer">
+                <a className="btn-ghost chico" href={href} target="_blank" rel="noopener noreferrer" data-leyenda="Abre el material en otra pestaña">
                   Abrir
                 </a>
               ) : (

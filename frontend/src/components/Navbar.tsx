@@ -1,6 +1,7 @@
 import type { Sesion } from "../api";
-import { IconCampana, IconEngranaje, IconLuna, IconSol, IconUsuario, IconNota } from "./Icons";
+import { IconEngranaje, IconLuna, IconSol, IconUsuario, IconNota } from "./Icons";
 import { ConLeyenda } from "./Leyenda";
+import Notificaciones from "./Notificaciones";
 
 type Props = {
   theme: "light" | "dark";
@@ -10,9 +11,10 @@ type Props = {
   onToggleTheme: () => void;
   onLogin: () => void;
   onLogout: () => void;
+  onAjustes?: () => void;
 };
 
-export default function Navbar({ theme, sesion, onToggleTheme, onLogin, onLogout }: Props) {
+export default function Navbar({ theme, sesion, onToggleTheme, onLogin, onLogout, onAjustes }: Props) {
   return (
     <header className="navbar">
       <div className="logo">
@@ -35,24 +37,24 @@ export default function Navbar({ theme, sesion, onToggleTheme, onLogin, onLogout
         {sesion ? (
           <>
             <ConLeyenda texto="Configuración">
-              <button className="square-btn" aria-label="Configuración">
+              <button className="square-btn" aria-label="Configuración" onClick={onAjustes}>
                 <IconEngranaje size={20} />
               </button>
             </ConLeyenda>
-            <ConLeyenda texto="Notificaciones">
-              <button className="square-btn" aria-label="Notificaciones">
-                <IconCampana size={20} />
+            <Notificaciones sesion={sesion} />
+            <span className="user-name">{sesion.nombre}</span>
+            <ConLeyenda texto="Salir de tu cuenta">
+              <button className="btn-ghost" onClick={onLogout}>
+                Cerrar sesión
               </button>
             </ConLeyenda>
-            <span className="user-name">{sesion.nombre}</span>
-            <button className="btn-ghost" onClick={onLogout}>
-              Cerrar sesión
-            </button>
           </>
         ) : (
-          <button className="btn-primary" onClick={onLogin}>
-            <IconUsuario size={16} /> Iniciar Sesión
-          </button>
+          <ConLeyenda texto="Entra con tu CI y contraseña">
+            <button className="btn-primary" onClick={onLogin}>
+              <IconUsuario size={16} /> Iniciar Sesión
+            </button>
+          </ConLeyenda>
         )}
       </div>
     </header>

@@ -97,10 +97,10 @@ export default function ZonaArchivo({
             <span>{tamano(archivo.size)} · {extensionDe(archivo.name).toUpperCase()}</span>
           </div>
           <div className="archivo-acciones">
-            <button type="button" className="btn-ghost chico" disabled={disabled} onClick={() => input.current?.click()}>
+            <button type="button" className="btn-ghost chico" disabled={disabled} onClick={() => input.current?.click()} data-leyenda="Elegir otro archivo">
               Cambiar
             </button>
-            <button type="button" className="archivo-quitar" aria-label="Quitar archivo" disabled={disabled} onClick={quitar}>
+            <button type="button" className="archivo-quitar" aria-label="Quitar archivo" disabled={disabled} onClick={quitar} data-leyenda="Quitar archivo">
               <IconCerrar size={16} />
             </button>
           </div>

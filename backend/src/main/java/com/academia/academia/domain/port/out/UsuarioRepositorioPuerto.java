@@ -10,6 +10,8 @@ public interface UsuarioRepositorioPuerto {
 
     Optional<Usuario> buscarPorId(Integer id);
 
+    Optional<Usuario> buscarPorCi(String ci);
+
     boolean existePorCorreo(String correo);
 
     boolean existePorCi(String ci);

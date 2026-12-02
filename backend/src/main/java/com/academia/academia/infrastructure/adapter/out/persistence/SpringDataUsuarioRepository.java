@@ -19,6 +19,8 @@ public interface SpringDataUsuarioRepository extends JpaRepository<UsuarioJpaEnt
 
     boolean existsByCi(String ci);
 
+    Optional<UsuarioJpaEntity> findByCi(String ci);
+
     boolean existsByCorreoIgnoreCaseAndIdNot(String correo, Integer id);
 
     boolean existsByCiAndIdNot(String ci, Integer id);

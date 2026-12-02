@@ -2,6 +2,7 @@ package com.academia.academia.infrastructure.adapter.in.web;
 
 import com.academia.academia.domain.exception.ReglaDeNegocioException;
 import com.academia.academia.domain.port.out.AlmacenArchivosPuerto;
+import com.academia.academia.domain.port.out.DriveArchivosPuerto;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -29,9 +30,11 @@ public class MaterialArchivoController {
             "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "zip", "mid", "midi", "mscz");
 
     private final AlmacenArchivosPuerto almacen;
+    private final DriveArchivosPuerto drive;
 
-    public MaterialArchivoController(AlmacenArchivosPuerto almacen) {
+    public MaterialArchivoController(AlmacenArchivosPuerto almacen, DriveArchivosPuerto drive) {
         this.almacen = almacen;
+        this.drive = drive;
     }
 
     @PostMapping(value = "/api/docente/materiales/archivo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -46,8 +49,11 @@ public class MaterialArchivoController {
         if (extension == null) {
             throw new ReglaDeNegocioException("Tipo de archivo no permitido. Usa PDF, imagen, audio, video, Word, PowerPoint, Excel o ZIP");
         }
-        return Map.of("url", RUTA + almacen.guardarMaterial(archivo.getBytes(), extension),
-                "nombre", archivo.getOriginalFilename() == null ? "archivo" : archivo.getOriginalFilename());
+        String nombreOriginal = archivo.getOriginalFilename() == null ? "archivo." + extension : archivo.getOriginalFilename();
+        String url = drive.configurado()
+                ? drive.subir(archivo.getBytes(), nombreOriginal, MediaTypeFactory.getMediaType(nombreOriginal).orElse(MediaType.APPLICATION_OCTET_STREAM).toString())
+                : RUTA + almacen.guardarMaterial(archivo.getBytes(), extension);
+        return Map.of("url", url, "nombre", nombreOriginal);
     }
 
     @GetMapping("/api/archivos/materiales/{nombre}")

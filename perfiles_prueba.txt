@@ -1,26 +1,27 @@
 PERFILES DE PRUEBA - ACADEMIA JAIME GALLARDO
-Contrasena de todos: clave123
+Se entra con el CI. Contrasena de todos: clave123
+Si alguien olvida su contrasena: "Olvidaste tu contrasena?" y pone su CI.
 
-ADMINISTRATIVOS
-Admin (director)      admin@academiajaimegallardo.com
-Secretaria            secretaria@academiajaimegallardo.com
-Recepcion             recepcion@academiajaimegallardo.com
+ADMINISTRATIVOS          CI        correo
+Admin (director)         4567890   admin@academiajaimegallardo.com
+Secretaria               4678901   secretaria@academiajaimegallardo.com
+Recepcion                4789012   recepcion@academiajaimegallardo.com
 
 DOCENTES
-Lucia (Guitarra)      lucia.fernandez@academiajaimegallardo.com
-Marco (Piano)         marco.vargas@academiajaimegallardo.com
-Andrea (Canto/Bat.)   andrea.salinas@academiajaimegallardo.com
+Lucia (Guitarra)         5123456   lucia.fernandez@academiajaimegallardo.com
+Marco (Piano)            5234567   marco.vargas@academiajaimegallardo.com
+Andrea (Canto/Bat.)      5345678   andrea.salinas@academiajaimegallardo.com
 
 ESTUDIANTES
-Diego                 diego.torrez@correo.com
-Valeria               valeria.gutierrez@correo.com
-Sebastian             sebastian.flores@correo.com
-Camila                camila.rios@correo.com
-Mateo                 mateo.cussi@correo.com
-Fernanda              fernanda.ayala@correo.com
-Joaquin               joaquin.paredes@correo.com
-Daniela               daniela.bustillos@correo.com
-Damian                damgalo09@gmail.com
+Diego                    9012345   diego.torrez@correo.com
+Valeria                  9123456   valeria.gutierrez@correo.com
+Sebastian                9234567   sebastian.flores@correo.com
+Camila                   9345678   camila.rios@correo.com
+Mateo                    9456789   mateo.cussi@correo.com
+Fernanda                 9567890   fernanda.ayala@correo.com
+Joaquin                  9678901   joaquin.paredes@correo.com
+Daniela                  9789012   daniela.bustillos@correo.com
+Damian                   (el CI con el que se registro)   damgalo09@gmail.com
 
 INVITADO (sin inscribir)
-Lucas                 invitado@correo.com
+Lucas                    9890123   invitado@correo.com

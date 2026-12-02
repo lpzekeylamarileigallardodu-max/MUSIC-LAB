@@ -35,6 +35,11 @@ public class UsuarioRepositorioAdapter implements UsuarioRepositorioPuerto {
     }
 
     @Override
+    public Optional<Usuario> buscarPorCi(String ci) {
+        return usuarioRepository.findByCi(ci).map(this::aDominio);
+    }
+
+    @Override
     public Optional<Usuario> buscarPorId(Integer id) {
         return usuarioRepository.findById(id).map(this::aDominio);
     }

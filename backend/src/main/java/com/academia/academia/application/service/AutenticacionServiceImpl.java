@@ -12,7 +12,7 @@ import java.util.Optional;
 @Service
 public class AutenticacionServiceImpl implements AutenticacionCasosDeUso {
 
-    private static final String CREDENCIALES_INVALIDAS = "Correo o contraseña incorrectos";
+    private static final String CREDENCIALES_INVALIDAS = "CI o contraseña incorrectos";
     private static final String USUARIO_INACTIVO = "Usuario inactivo. Comunícate con la academia.";
 
     private final UsuarioRepositorioPuerto usuarioRepositorio;
@@ -25,12 +25,12 @@ public class AutenticacionServiceImpl implements AutenticacionCasosDeUso {
     }
 
     @Override
-    public LoginResultado login(String correo, String password) {
-        if (correo == null || password == null) {
+    public LoginResultado login(String ci, String password) {
+        if (ci == null || password == null) {
             return LoginResultado.fallido(CREDENCIALES_INVALIDAS);
         }
 
-        Optional<Usuario> usuarioOpt = usuarioRepositorio.buscarPorCorreo(correo.trim());
+        Optional<Usuario> usuarioOpt = usuarioRepositorio.buscarPorCi(ci.trim());
         if (usuarioOpt.isEmpty()
                 || !passwordHasher.coincide(password, usuarioOpt.get().getPasswordHash())) {
             return LoginResultado.fallido(CREDENCIALES_INVALIDAS);
@@ -41,7 +41,7 @@ public class AutenticacionServiceImpl implements AutenticacionCasosDeUso {
             return LoginResultado.fallido(USUARIO_INACTIVO);
         }
 
-        return LoginResultado.exitoso(usuario.getTipoUsuario(), usuario.getNombreCompleto());
+        return LoginResultado.exitoso(usuario.getTipoUsuario(), usuario.getNombreCompleto(), usuario.getCorreo());
     }
 
     @Override

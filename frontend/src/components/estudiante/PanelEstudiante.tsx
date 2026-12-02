@@ -14,6 +14,7 @@ import EventosEst from "./EventosEst";
 import MiHorario from "../horario/MiHorario";
 import BotonExcel from "../BotonExcel";
 import { descargarLibreta, estHorario } from "../../api";
+import { useIrASeccion } from "../Notificaciones";
 
 export type SeccionEst = "inicio" | "cursos" | "horario" | "pagos" | "academico" | "material" | "prestamos" | "eventos";
 
@@ -36,6 +37,8 @@ const MENU: { id: SeccionEst; titulo: string; icono: ReactNode }[] = [
 
 export default function PanelEstudiante({ sesion, onSesionExpirada }: Props) {
   const [seccion, setSeccion] = useState<SeccionEst>("inicio");
+  const [vuelta, setVuelta] = useState(0);
+  useIrASeccion(setSeccion);
   const actual = MENU.find((m) => m.id === seccion) ?? MENU[0];
 
   const props = { onExpira: onSesionExpirada };
@@ -53,7 +56,10 @@ export default function PanelEstudiante({ sesion, onSesionExpirada }: Props) {
               key={m.id}
               className={m.id === actual.id ? "panel-item activo" : "panel-item"}
               aria-current={m.id === actual.id ? "page" : undefined}
-              onClick={() => setSeccion(m.id)}
+              onClick={() => {
+                setSeccion(m.id);
+                setVuelta((v) => v + 1);
+              }}
             >
               {m.icono}
               {m.titulo}
@@ -62,10 +68,10 @@ export default function PanelEstudiante({ sesion, onSesionExpirada }: Props) {
         </nav>
       </aside>
 
-      <main className="panel-contenido">
+      <main className="panel-contenido" key={vuelta}>
         <h1>{actual.id === "inicio" ? `Hola, ${sesion.nombre.split(" ")[0]}` : actual.titulo}</h1>
         {actual.id === "inicio" && <InicioEst {...props} irA={setSeccion} />}
-        {actual.id === "cursos" && <CursosEst {...props} />}
+        {actual.id === "cursos" && <CursosEst {...props} irA={setSeccion} />}
         {actual.id === "horario" && (
           <MiHorario
             cargar={estHorario}

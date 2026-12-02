@@ -53,9 +53,9 @@ function hoyISO(): string {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
-function Boton({ onClick, deshabilitado, children }: { onClick?: () => void; deshabilitado?: boolean; children: ReactNode }) {
+function Boton({ onClick, deshabilitado, leyenda, children }: { onClick?: () => void; deshabilitado?: boolean; leyenda?: string; children: ReactNode }) {
   return (
-    <button className="btn-primary big" onClick={onClick} disabled={deshabilitado}>
+    <button className="btn-primary big" onClick={onClick} disabled={deshabilitado} data-leyenda={leyenda}>
       {children} <IconFlecha size={18} />
     </button>
   );
@@ -177,7 +177,7 @@ export default function SearchCard({ sesion, authAbierto, onRequiereAuth }: Prop
     <section className="card">
       <div className="card-tabs">
         {tabs.map((t) => (
-          <button key={t.id} className={t.id === tab ? "card-tab active" : "card-tab"} onClick={() => setTab(t.id)}>
+          <button key={t.id} className={t.id === tab ? "card-tab active" : "card-tab"} onClick={() => setTab(t.id)} data-leyenda={`Ver ${t.label.toLowerCase()}`}>
             {t.icono} {t.label}
           </button>
         ))}
@@ -266,7 +266,7 @@ export default function SearchCard({ sesion, authAbierto, onRequiereAuth }: Prop
             </div>
             {avisoPrueba && <p className={`notice ${avisoPrueba.tipo} aviso-card`}>{avisoPrueba.texto}</p>}
             <div className="card-actions">
-              <Boton onClick={() => intentar("prueba")} deshabilitado={enviando}>
+              <Boton onClick={() => intentar("prueba")} deshabilitado={enviando} leyenda="Pide tu clase de prueba gratis">
                 {enviando ? "Enviando..." : "Agendar clase de prueba"}
               </Boton>
             </div>
@@ -297,7 +297,7 @@ export default function SearchCard({ sesion, authAbierto, onRequiereAuth }: Prop
             </div>
 
             <div className="card-actions">
-              <Boton onClick={() => intentar("horarios")} deshabilitado={cargando}>
+              <Boton onClick={() => intentar("horarios")} deshabilitado={cargando} leyenda="Busca los horarios disponibles">
                 {cargando ? "Buscando..." : "Consultar horarios"}
               </Boton>
             </div>
@@ -343,7 +343,7 @@ export default function SearchCard({ sesion, authAbierto, onRequiereAuth }: Prop
               Recitales, audiciones y talleres de la academia. Aquí se mostrarán los próximos eventos aprobados.
             </p>
             <div className="card-actions">
-              <Boton>Ver próximos eventos</Boton>
+              <Boton leyenda="Mira los conciertos y recitales que vienen">Ver próximos eventos</Boton>
             </div>
           </>
         )}

@@ -50,7 +50,7 @@ public class SecurityConfig {
 
                 .exceptionHandling(errores -> errores.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/recuperar", "/api/auth/restablecer").permitAll()
                         .requestMatchers("/api/health", "/api/cursos").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/imagenes/**", "/favicon.ico").permitAll()
 

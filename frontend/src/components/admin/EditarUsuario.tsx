@@ -48,7 +48,7 @@ export default function EditarUsuario({ usuario, onExpira, onCerrar }: Props) {
         <div className="modal-header">
           <h2 id="titulo-editar">Editar usuario</h2>
           <p>{TIPO_LEGIBLE[usuario.tipoUsuario] ?? usuario.tipoUsuario} · registrado con {usuario.correo}</p>
-          <button className="close-btn" onClick={() => onCerrar(null)} aria-label="Cerrar">✕</button>
+          <button className="close-btn" onClick={() => onCerrar(null)} aria-label="Cerrar" data-leyenda="Cerrar sin guardar">✕</button>
         </div>
         <form className="modal-body form-usuario" onSubmit={guardar}>
           <label className="ancho-completo">
@@ -83,8 +83,8 @@ export default function EditarUsuario({ usuario, onExpira, onCerrar }: Props) {
           <div className="modal-pie ancho-completo">
             <span />
             <div className="grupo">
-              <button type="button" className="btn-ghost" onClick={() => onCerrar(null)}>Cancelar</button>
-              <button type="submit" className="btn-primary" disabled={guardando}>{guardando ? "Guardando…" : "Guardar cambios"}</button>
+              <button type="button" className="btn-ghost" onClick={() => onCerrar(null)} data-leyenda="Cerrar sin guardar">Cancelar</button>
+              <button type="submit" className="btn-primary" disabled={guardando} data-leyenda="Guardar los datos del usuario">{guardando ? "Guardando…" : "Guardar cambios"}</button>
             </div>
           </div>
         </form>

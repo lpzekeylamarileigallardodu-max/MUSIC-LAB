@@ -128,10 +128,10 @@ function ListaAsistencia({ idCurso, fecha, onExpira }: { idCurso: number; fecha:
           {sinRegistrar > 0 && ` · ${sinRegistrar} sin registrar (aparecen como Presente hasta que guardes)`}
         </p>
         <div className="acciones-pie">
-          <button className="btn-ghost" onClick={marcarTodos} disabled={guardando}>
+          <button className="btn-ghost" onClick={marcarTodos} disabled={guardando} data-leyenda="Pone a todos como presentes; luego cambias solo a los que faltaron">
             Marcar todos presentes
           </button>
-          <button className="btn-primary" onClick={guardar} disabled={guardando}>
+          <button className="btn-primary" onClick={guardar} disabled={guardando} data-leyenda="Guarda la asistencia de esta fecha">
             {guardando ? "Guardando…" : "Guardar asistencia"}
           </button>
         </div>

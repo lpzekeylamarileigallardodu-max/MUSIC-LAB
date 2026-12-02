@@ -100,3 +100,57 @@ export function ConLeyenda({ texto, children }: { texto: string; children: React
     </span>
   );
 }
+
+export function LeyendasGlobales() {
+  const [actual, setActual] = useState<{ texto: string; pos: Posicion } | null>(null);
+  const temporizador = useRef<number | undefined>(undefined);
+  const objetivo = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const ocultar = () => {
+      window.clearTimeout(temporizador.current);
+      objetivo.current = null;
+      setActual(null);
+    };
+    const poner = (el: HTMLElement) => {
+      const texto = el.dataset.leyenda;
+      if (!texto || !el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      const abajo = r.top < 48;
+      setActual({ texto, pos: { x: r.left + r.width / 2, y: abajo ? r.bottom + 8 : r.top - 8, abajo } });
+    };
+    const entrar = (e: Event) => {
+      const el = (e.target as Element | null)?.closest?.("[data-leyenda]") as HTMLElement | null;
+      if (el === objetivo.current) return;
+      ocultar();
+      if (!el) return;
+      objetivo.current = el;
+      if (e.type === "focusin") {
+        if (el.matches(":focus-visible")) poner(el);
+      } else temporizador.current = window.setTimeout(() => poner(el), ESPERA_MS);
+    };
+    document.addEventListener("mouseover", entrar);
+    document.addEventListener("focusin", entrar);
+    document.addEventListener("focusout", ocultar);
+    document.addEventListener("mousedown", ocultar);
+    window.addEventListener("scroll", ocultar, true);
+    window.addEventListener("resize", ocultar);
+    return () => {
+      window.clearTimeout(temporizador.current);
+      document.removeEventListener("mouseover", entrar);
+      document.removeEventListener("focusin", entrar);
+      document.removeEventListener("focusout", ocultar);
+      document.removeEventListener("mousedown", ocultar);
+      window.removeEventListener("scroll", ocultar, true);
+      window.removeEventListener("resize", ocultar);
+    };
+  }, []);
+
+  if (!actual) return null;
+  return createPortal(
+    <span role="tooltip" className={`leyenda ${actual.pos.abajo ? "abajo" : ""}`} style={{ left: actual.pos.x, top: actual.pos.y }}>
+      {actual.texto}
+    </span>,
+    document.body,
+  );
+}

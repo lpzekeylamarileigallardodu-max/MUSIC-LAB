@@ -10,7 +10,7 @@ if not "%~1"=="" set "B=%~1"
 echo ==== Prueba contra %B% - %date% %time% ==== > "%LOG%"
 docker compose ps db >>"%LOG%" 2>&1
 curl.exe -s -o NUL -w "health: HTTP %%{http_code}\n" %B%/api/health >>"%LOG%" 2>&1
-curl.exe -s -c "%C%" -H "Content-Type: application/json" -d "{\"correo\":\"admin@academiajaimegallardo.com\",\"password\":\"clave123\"}" -w "\nlogin director: HTTP %%{http_code}\n" %B%/api/auth/login >>"%LOG%" 2>&1
+curl.exe -s -c "%C%" -H "Content-Type: application/json" -d "{\"ci\":\"4567890\",\"password\":\"clave123\"}" -w "\nlogin director: HTTP %%{http_code}\n" %B%/api/auth/login >>"%LOG%" 2>&1
 for %%r in (horarios cuotas pagos usuarios cursos) do (
   curl.exe -s -b "%C%" -o "pruebas\prueba_%%r.xlsx" -w "reporte %%r: HTTP %%{http_code} - %%{size_download} bytes\n" %B%/api/admin/reportes/%%r.xlsx >>"%LOG%" 2>&1
 )

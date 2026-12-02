@@ -10,6 +10,7 @@ import PagosAdmin from "./PagosAdmin";
 import ReportesAdmin from "./ReportesAdmin";
 import HorariosAdmin from "../horario/HorariosAdmin";
 import "./admin.css";
+import { useIrASeccion } from "../Notificaciones";
 
 export type Seccion = "resumen" | "usuarios" | "clases" | "cursos" | "horarios" | "pagos" | "reportes";
 
@@ -36,6 +37,7 @@ const MENU: ItemMenu[] = [
 
 export default function PanelAdmin({ sesion, onSesionExpirada }: Props) {
   const [seccion, setSeccion] = useState<Seccion>("resumen");
+  useIrASeccion(setSeccion);
   const menu = MENU.filter((m) => m.permitidos.includes(sesion.tipoUsuario));
   const actual = menu.find((m) => m.id === seccion) ?? menu[0];
 

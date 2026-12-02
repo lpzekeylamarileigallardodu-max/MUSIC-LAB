@@ -6,7 +6,7 @@ import java.util.Optional;
 
 public interface AutenticacionCasosDeUso {
 
-    LoginResultado login(String correo, String password);
+    LoginResultado login(String ci, String password);
 
     Optional<LoginResultado> sesionDe(String correo);
 }

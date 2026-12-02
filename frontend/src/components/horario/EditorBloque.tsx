@@ -94,7 +94,7 @@ export default function EditorBloque({ idBloque, inicial, activo = true, aulas, 
         <div className="modal-header">
           <h2 id="titulo-editor">{idBloque ? "Editar clase" : "Nueva clase"}</h2>
           <p>{curso ? `${curso.nombre} · ${curso.docente}` : "Elige el curso, el aula y el horario"}</p>
-          <button className="close-btn" onClick={onCerrar} aria-label="Cerrar">✕</button>
+          <button className="close-btn" onClick={onCerrar} aria-label="Cerrar" data-leyenda="Cerrar sin guardar">✕</button>
         </div>
         <form className="modal-body" onSubmit={enviar}>
           <div className="editor-horario">
@@ -160,8 +160,8 @@ export default function EditorBloque({ idBloque, inicial, activo = true, aulas, 
           {error && <p className="notice error">{error}</p>}
 
           <div className="modal-pie">
-            <button type="button" className="btn-ghost" onClick={onCerrar}>Cancelar</button>
-            <button type="submit" className="btn-primary" disabled={guardando || !!errorLocal || hayChoques}>
+            <button type="button" className="btn-ghost" onClick={onCerrar} data-leyenda="Cerrar sin guardar">Cancelar</button>
+            <button type="submit" className="btn-primary" disabled={guardando || !!errorLocal || hayChoques} data-leyenda="Guardar la clase en el horario">
               {guardando ? "Guardando…" : idBloque ? "Guardar cambios" : "Crear clase"}
             </button>
           </div>

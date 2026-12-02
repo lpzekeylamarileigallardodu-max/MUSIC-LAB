@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { iniciarSesion, registrarse, type Sesion } from "../api";
+import { iniciarSesion, pedirRecuperacion, registrarse, restablecerPassword, type Sesion } from "../api";
 import CampoPassword from "./CampoPassword";
 import { IconCerrar, IconNota } from "./Icons";
 
-export type AuthTab = "login" | "register";
+export type AuthTab = "login" | "register" | "recuperar" | "restablecer";
 
 type Props = {
   open: boolean;
   tab: AuthTab;
   motivo?: string;
+  token?: string | null;
   onTabChange: (tab: AuthTab) => void;
   onClose: () => void;
   onLoginSuccess: (sesion: Sesion) => void;
@@ -19,14 +20,16 @@ function campo(form: FormData, nombre: string): string | undefined {
   return valor === "" ? undefined : valor;
 }
 
-export default function AuthModal({ open, tab, motivo, onTabChange, onClose, onLoginSuccess }: Props) {
+export default function AuthModal({ open, tab, motivo, token, onTabChange, onClose, onLoginSuccess }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   if (!open) return null;
 
   const cambiarTab = (t: AuthTab) => {
     setError(null);
+    setAviso(null);
     onTabChange(t);
   };
 
@@ -34,12 +37,30 @@ export default function AuthModal({ open, tab, motivo, onTabChange, onClose, onL
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     setError(null);
+    setAviso(null);
     setEnviando(true);
 
     try {
       if (tab === "login") {
-        const sesion = await iniciarSesion(campo(form, "correo") ?? "", String(form.get("password") ?? ""));
+        const sesion = await iniciarSesion(campo(form, "ci") ?? "", String(form.get("password") ?? ""));
         onLoginSuccess(sesion);
+        return;
+      }
+
+      if (tab === "recuperar") {
+        setAviso(await pedirRecuperacion(campo(form, "ci") ?? ""));
+        return;
+      }
+
+      if (tab === "restablecer") {
+        const nueva = String(form.get("password") ?? "");
+        if (nueva !== String(form.get("password2") ?? "")) {
+          setError("Las contraseñas no coinciden");
+          return;
+        }
+        const mensaje = await restablecerPassword(token ?? "", nueva);
+        onTabChange("login");
+        setAviso(mensaje);
         return;
       }
 
@@ -75,11 +96,12 @@ export default function AuthModal({ open, tab, motivo, onTabChange, onClose, onL
             <IconNota size={22} /> Academia Jaime Gallardo
           </h2>
           <p>Tu espacio para aprender música</p>
-          <button className="close-btn" onClick={onClose} aria-label="Cerrar">
+          <button className="close-btn" onClick={onClose} aria-label="Cerrar" data-leyenda="Cerrar">
             <IconCerrar size={16} />
           </button>
         </div>
 
+        {(tab === "login" || tab === "register") && (
         <div className="modal-tabs">
           <button className={tab === "login" ? "active" : ""} onClick={() => cambiarTab("login")}>
             Iniciar Sesión
@@ -88,25 +110,69 @@ export default function AuthModal({ open, tab, motivo, onTabChange, onClose, onL
             Crear Cuenta
           </button>
         </div>
+        )}
 
         <form className="modal-body" key={tab} onSubmit={enviar}>
-          {motivo && <p className="notice info">{motivo}</p>}
+          {motivo && tab !== "restablecer" && <p className="notice info">{motivo}</p>}
 
-          {tab === "login" ? (
+          {tab === "recuperar" && (
+            <>
+              <h3 className="auth-titulo">Recuperar contraseña</h3>
+              <p className="auth-ayuda">
+                Escribe tu CI. Te mandaremos un correo con un enlace para crear una contraseña nueva. El enlace sirve una sola vez
+                y vence en 30 minutos.
+              </p>
+              <label>
+                CI
+                <input name="ci" inputMode="numeric" placeholder="12345678" maxLength={20} autoComplete="off" required />
+              </label>
+              <button className="btn-primary big full" type="submit" disabled={enviando}>
+                {enviando ? "Enviando..." : "Enviar enlace"}
+              </button>
+              <button type="button" className="link-btn" onClick={() => cambiarTab("login")}>
+                Volver a iniciar sesión
+              </button>
+            </>
+          )}
+
+          {tab === "restablecer" && (
+            <>
+              <h3 className="auth-titulo">Crear contraseña nueva</h3>
+              <p className="auth-ayuda">Mínimo 8 caracteres, con al menos una letra y un número.</p>
+              <label>
+                CONTRASEÑA NUEVA
+                <CampoPassword name="password" minLength={8} maxLength={64} />
+              </label>
+              <label>
+                REPETIR CONTRASEÑA
+                <CampoPassword name="password2" minLength={8} maxLength={64} />
+              </label>
+              <button className="btn-primary big full" type="submit" disabled={enviando || !token}>
+                {enviando ? "Guardando..." : "Guardar contraseña"}
+              </button>
+            </>
+          )}
+
+          {tab === "login" && (
             <>
               <label>
-                CORREO
-                <input name="correo" type="email" placeholder="correo@ejemplo.com" autoComplete="off" required />
+                CI
+                <input name="ci" inputMode="numeric" placeholder="12345678" maxLength={20} autoComplete="username" required />
               </label>
               <label>
                 CONTRASEÑA
                 <CampoPassword name="password" placeholder="••••••••" />
               </label>
+              <button type="button" className="link-btn derecha" onClick={() => cambiarTab("recuperar")}>
+                ¿Olvidaste tu contraseña?
+              </button>
               <button className="btn-primary big full" type="submit" disabled={enviando}>
                 {enviando ? "Ingresando..." : "Ingresar"}
               </button>
             </>
-          ) : (
+          )}
+
+          {tab === "register" && (
             <>
               <div className="grid-2">
                 <label>
@@ -161,6 +227,7 @@ export default function AuthModal({ open, tab, motivo, onTabChange, onClose, onL
             </>
           )}
 
+          {aviso && <p className="notice ok">{aviso}</p>}
           {error && <p className="notice error">{error}</p>}
         </form>
       </div>

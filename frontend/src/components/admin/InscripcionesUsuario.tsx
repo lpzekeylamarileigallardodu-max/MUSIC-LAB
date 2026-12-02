@@ -60,7 +60,7 @@ export default function InscripcionesUsuario({ usuario, onCerrar, onExpira }: Pr
         <div className="modal-header">
           <h2 id="titulo-insc">Inscripciones</h2>
           <p>{usuario.nombre} · {usuario.correo}</p>
-          <button className="close-btn" onClick={() => onCerrar(cambios)} aria-label="Cerrar">✕</button>
+          <button className="close-btn" onClick={() => onCerrar(cambios)} aria-label="Cerrar" data-leyenda="Cerrar">✕</button>
         </div>
         <div className="modal-body">
           {usuario.tipoUsuario === "INVITADO" && (
@@ -79,7 +79,7 @@ export default function InscripcionesUsuario({ usuario, onCerrar, onExpira }: Pr
                 ))}
               </select>
             </label>
-            <button className="btn-primary" type="submit" disabled={ocupado || !idCurso}>Inscribir</button>
+            <button className="btn-primary" type="submit" disabled={ocupado || !idCurso} data-leyenda="Inscribir en el curso elegido">Inscribir</button>
           </form>
 
           {aviso && <p className={`notice ${aviso.clase}`} role="status">{aviso.texto}</p>}
@@ -102,6 +102,7 @@ export default function InscripcionesUsuario({ usuario, onCerrar, onExpira }: Pr
                     {i.estado === "ACTIVA" && (
                       <button
                         className="btn-ghost chico btn-peligro"
+                        data-leyenda="Retirar del curso"
                         disabled={ocupado}
                         onClick={() => {
                           if (!window.confirm(`¿Retirar a ${usuario.nombre} de ${i.curso}? Las cuotas que aún no vencieron se anulan.`)) return;

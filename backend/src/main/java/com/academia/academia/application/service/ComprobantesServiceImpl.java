@@ -3,6 +3,7 @@ package com.academia.academia.application.service;
 import com.academia.academia.domain.exception.ReglaDeNegocioException;
 import com.academia.academia.domain.port.in.ComprobantesCasosDeUso;
 import com.academia.academia.domain.port.out.AlmacenArchivosPuerto;
+import com.academia.academia.domain.port.out.DriveArchivosPuerto;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -13,9 +14,11 @@ public class ComprobantesServiceImpl implements ComprobantesCasosDeUso {
     static final int MAX_BYTES = 5 * 1024 * 1024;
 
     private final AlmacenArchivosPuerto almacen;
+    private final DriveArchivosPuerto drive;
 
-    public ComprobantesServiceImpl(AlmacenArchivosPuerto almacen) {
+    public ComprobantesServiceImpl(AlmacenArchivosPuerto almacen, DriveArchivosPuerto drive) {
         this.almacen = almacen;
+        this.drive = drive;
     }
 
     @Override
@@ -30,6 +33,10 @@ public class ComprobantesServiceImpl implements ComprobantesCasosDeUso {
         String extension = extensionDe(contenido);
         if (extension == null) {
             throw new ReglaDeNegocioException("El comprobante debe ser una imagen PNG, JPG o WEBP");
+        }
+        if (drive.configurado()) {
+            String tipo = extension.equals("png") ? "image/png" : extension.equals("webp") ? "image/webp" : "image/jpeg";
+            return drive.subir(contenido, "comprobante-" + java.util.UUID.randomUUID() + "." + extension, tipo);
         }
         return RUTA + almacen.guardarComprobante(contenido, extension);
     }

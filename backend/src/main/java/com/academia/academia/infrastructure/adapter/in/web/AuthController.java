@@ -44,7 +44,7 @@ public class AuthController {
     public ResponseEntity<LoginRespuestaDto> login(@Valid @RequestBody LoginDto dto,
                                                    HttpServletRequest request,
                                                    HttpServletResponse response) {
-        LoginResultado resultado = autenticacion.login(dto.correo(), dto.password());
+        LoginResultado resultado = autenticacion.login(dto.ci(), dto.password());
 
         LoginRespuestaDto cuerpo = new LoginRespuestaDto(
                 resultado.autenticado(),
@@ -58,7 +58,7 @@ public class AuthController {
 
         sesionWeb.iniciar(
                 new SesionUsuario(
-                        dto.correo().trim().toLowerCase(Locale.ROOT),
+                        resultado.correo().trim().toLowerCase(Locale.ROOT),
                         resultado.nombre(),
                         resultado.tipoUsuario().name()),
                 request, response);

@@ -34,7 +34,7 @@ export default function Resumen({ onExpira, irA }: Props) {
               <span className="pendiente-num">{p.cantidad}</span>
               <span className="pendiente-texto">{p.texto}</span>
               {p.cantidad && p.destino ? (
-                <button className="btn-ghost chico" onClick={() => irA(p.destino!)}>
+                <button className="btn-ghost chico" onClick={() => irA(p.destino!)} data-leyenda="Ir a esa sección">
                   {p.accion}
                 </button>
               ) : (

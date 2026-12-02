@@ -234,4 +234,43 @@ public class CorreoBienvenidaAdapter implements NotificadorCorreoPuerto {
             log.warn("No se pudo enviar el correo de bienvenida a {}: {}", correo, e.getMessage());
         }
     }
+    @Override
+    public boolean enviarRecuperacion(String nombre, String correo, String enlace, int minutos) {
+        JavaMailSender sender = mailSender.getIfAvailable();
+        if (sender == null || remitente == null || remitente.isBlank()) {
+            log.warn("Correo NO configurado (MAIL_USERNAME / MAIL_PASSWORD). Enlace de recuperación para {}: {}", correo, enlace);
+            return true;
+        }
+        try {
+            String n = HtmlUtils.htmlEscape(nombre == null ? "" : nombre.trim());
+            String e = HtmlUtils.htmlEscape(enlace);
+            String html = """
+                    <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6fa;padding:32px 0;">
+                      <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e8f2;border-radius:14px;padding:32px;">
+                        <div style="color:#1c3a73;font-size:20px;font-weight:700;">Jaime Gallardo</div>
+                        <div style="color:#6b7690;font-size:11px;letter-spacing:2px;margin-bottom:24px;">ACADEMIA DE MÚSICA</div>
+                        <div style="color:#1f2a44;font-size:15px;line-height:1.6;">Hola, %s.<br>Recibimos un pedido para cambiar la contraseña de tu cuenta.
+                        Presiona el botón para crear una nueva. El enlace vence en %d minutos y solo se puede usar una vez.</div>
+                        <div style="text-align:center;margin:28px 0;">
+                          <a href="%s" style="background:#1c3a73;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:999px;font-weight:700;display:inline-block;">Crear contraseña nueva</a>
+                        </div>
+                        <div style="color:#6b7690;font-size:13px;line-height:1.5;">Si no pediste este cambio, ignora este correo: tu contraseña sigue igual.</div>
+                      </div>
+                    </div>""".formatted(n, minutos, e);
+            String texto = "Hola, " + (nombre == null ? "" : nombre.trim()) + ".\nPara crear una contraseña nueva abre este enlace (vence en "
+                    + minutos + " minutos):\n" + enlace + "\n\nSi no pediste este cambio, ignora este correo.";
+            MimeMessage mensaje = sender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");
+            helper.setFrom(remitente, "Academia de Música Jaime Gallardo");
+            helper.setTo(correo);
+            helper.setSubject("Recupera tu contraseña - Academia Jaime Gallardo");
+            helper.setText(texto, html);
+            sender.send(mensaje);
+            log.info("Correo de recuperación enviado a {}", correo);
+            return true;
+        } catch (Exception ex) {
+            log.warn("No se pudo enviar el correo de recuperación a {}: {}", correo, ex.getMessage());
+            return false;
+        }
+    }
 }

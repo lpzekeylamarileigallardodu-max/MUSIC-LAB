@@ -76,8 +76,8 @@ function FormComprobante({ cuota, onEnviado, onCancelar, onExpira }: {
           <input value={nro} onChange={(e) => setNro(e.target.value)} placeholder="Ej.: QR-20261113-0001" maxLength={100} />
         </label>
         <div className="acciones-pie">
-          <button className="btn-primary" type="submit" disabled={enviando || !foto}>{enviando ? "Enviando…" : `Enviar comprobante (${bs(cuota.monto)})`}</button>
-          <button className="btn-ghost" type="button" onClick={onCancelar}>Cancelar</button>
+          <button className="btn-primary" type="submit" disabled={enviando || !foto} data-leyenda="Manda la foto del comprobante a secretaría">{enviando ? "Enviando…" : `Enviar comprobante (${bs(cuota.monto)})`}</button>
+          <button className="btn-ghost" type="button" onClick={onCancelar} data-leyenda="Cerrar sin enviar">Cancelar</button>
         </div>
         {error && <p className="notice error">{error}</p>}
       </div>
@@ -142,7 +142,7 @@ export default function PagosEst({ onExpira }: Props) {
                       </td>
                       <td className="acciones">
                         {pagable && abierta !== c.idCuota && (
-                          <button className="btn-ghost chico" onClick={() => { setAbierta(c.idCuota); setAviso(null); }}>
+                          <button className="btn-ghost chico" onClick={() => { setAbierta(c.idCuota); setAviso(null); }} data-leyenda="Muestra el QR para pagar esta cuota">
                             Pagar con QR
                           </button>
                         )}

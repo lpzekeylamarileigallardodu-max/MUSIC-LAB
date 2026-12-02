@@ -133,7 +133,7 @@ export default function MaterialDoc({ onExpira }: Props) {
               <textarea className="input-chico" rows={2} maxLength={1000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
             </label>
             <div className="ancho-completo">
-              <button className="btn-primary" type="submit" disabled={enviando || cursoElegido === null || titulo.trim() === "" || !archivo}>
+              <button className="btn-primary" type="submit" data-leyenda="Publica el material para los alumnos del curso" disabled={enviando || cursoElegido === null || titulo.trim() === "" || !archivo}>
                 {enviando ? "Publicando…" : "Publicar material"}
               </button>
             </div>

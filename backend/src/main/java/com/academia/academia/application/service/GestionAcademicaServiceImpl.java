@@ -241,7 +241,8 @@ public class GestionAcademicaServiceImpl implements GestionAcademicaCasosDeUso {
         }
 
         String url = limpiar(c.urlComprobante());
-        if (url == null || !url.matches(java.util.regex.Pattern.quote(ComprobantesCasosDeUso.RUTA) + "[0-9a-f-]{36}\\.(png|jpg|webp)")) {
+        if (url == null || !(url.matches(java.util.regex.Pattern.quote(ComprobantesCasosDeUso.RUTA) + "[0-9a-f-]{36}\\.(png|jpg|webp)")
+                || url.matches(com.academia.academia.domain.port.out.DriveArchivosPuerto.PATRON_ENLACE))) {
             throw new ReglaDeNegocioException("Sube la foto del comprobante");
         }
 

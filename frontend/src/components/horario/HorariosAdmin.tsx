@@ -238,8 +238,8 @@ export default function HorariosAdmin({ onExpira, tipoUsuario }: Props) {
           Ver inactivas
         </label>
         <span className="separador" />
-        <button className="btn-ghost chico" onClick={excel} disabled={ocupado}><IconDescargar size={16} />Descargar Excel</button>
-        {editable && <button className="btn-primary" onClick={() => nuevaClase()}><IconMas size={16} />Nueva clase</button>}
+        <button className="btn-ghost chico" onClick={excel} disabled={ocupado} data-leyenda="Descarga el horario en Excel"><IconDescargar size={16} />Descargar Excel</button>
+        {editable && <button className="btn-primary" onClick={() => nuevaClase()} data-leyenda="Agregar una clase al horario"><IconMas size={16} />Nueva clase</button>}
       </div>
 
       <ul className="ocupacion" aria-label="Uso de cada aula por semana">
@@ -299,7 +299,7 @@ export default function HorariosAdmin({ onExpira, tipoUsuario }: Props) {
             </dl>
             {editable && (
               <div className="detalle-acciones">
-                <button className="btn-ghost chico" disabled={ocupado}
+                <button className="btn-ghost chico" disabled={ocupado} data-leyenda="Editar esta clase"
                   onClick={() => setEditor({ id: elegido.id, activo: elegido.activo, datos: datosDe(elegido) })}>
                   <IconEditar size={16} />Editar
                 </button>
@@ -307,12 +307,12 @@ export default function HorariosAdmin({ onExpira, tipoUsuario }: Props) {
                   <select value={diaCopia} onChange={(e) => setDiaCopia(e.target.value as Dia)} aria-label="Día de la copia">
                     {DIAS.map((d) => <option key={d} value={d}>{DIA_LARGO[d]}</option>)}
                   </select>
-                  <button className="btn-ghost chico" disabled={ocupado} onClick={() => duplicar(elegido, diaCopia)}><IconCopiar size={16} />Duplicar</button>
+                  <button className="btn-ghost chico" disabled={ocupado} onClick={() => duplicar(elegido, diaCopia)} data-leyenda="Copiar esta clase al día elegido"><IconCopiar size={16} />Duplicar</button>
                 </div>
-                <button className="btn-ghost chico" disabled={ocupado} onClick={() => cambiarEstado(elegido)}>
+                <button className="btn-ghost chico" disabled={ocupado} onClick={() => cambiarEstado(elegido)} data-leyenda={elegido.activo ? "Pausar esta clase sin borrarla" : "Volver a activar esta clase"}>
                   {elegido.activo ? <><IconPausa size={16} />Desactivar</> : <><IconPlay size={16} />Activar</>}
                 </button>
-                <button className="btn-ghost chico btn-peligro" disabled={ocupado} onClick={() => eliminar(elegido)}>
+                <button className="btn-ghost chico btn-peligro" disabled={ocupado} onClick={() => eliminar(elegido)} data-leyenda="Borrar esta clase del horario">
                   <IconBasura size={16} />Eliminar
                 </button>
               </div>
@@ -337,8 +337,8 @@ export default function HorariosAdmin({ onExpira, tipoUsuario }: Props) {
       {aviso && (
         <div className={`toast ${aviso.error ? "error" : ""}`} role="status" aria-live="polite">
           <span>{aviso.texto}</span>
-          {aviso.deshacer && <button onClick={deshacer}>Deshacer</button>}
-          <button onClick={() => setAviso(null)} aria-label="Cerrar aviso">✕</button>
+          {aviso.deshacer && <button onClick={deshacer} data-leyenda="Deshacer el último cambio">Deshacer</button>}
+          <button onClick={() => setAviso(null)} aria-label="Cerrar aviso" data-leyenda="Cerrar aviso">✕</button>
         </div>
       )}
     </>

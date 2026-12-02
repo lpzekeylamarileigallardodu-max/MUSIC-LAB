@@ -82,9 +82,24 @@ async function peticion<T>(metodo: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", 
   return datos as T;
 }
 
-export async function iniciarSesion(correo: string, password: string): Promise<Sesion> {
-  const r = await peticion<Sesion>("POST", "/api/auth/login", { correo, password });
+export async function iniciarSesion(ci: string, password: string): Promise<Sesion> {
+  const r = await peticion<Sesion>("POST", "/api/auth/login", { ci, password });
   return { tipoUsuario: r.tipoUsuario, nombre: r.nombre };
+}
+
+export async function pedirRecuperacion(ci: string): Promise<string> {
+  const r = await peticion<{ mensaje: string }>("POST", "/api/auth/recuperar", { ci });
+  return r.mensaje;
+}
+
+export async function restablecerPassword(token: string, password: string): Promise<string> {
+  const r = await peticion<{ mensaje: string }>("POST", "/api/auth/restablecer", { token, password });
+  return r.mensaje;
+}
+
+export async function cambiarPassword(actual: string, nueva: string): Promise<string> {
+  const r = await peticion<{ mensaje: string }>("POST", "/api/cuenta/password", { actual, nueva });
+  return r.mensaje;
 }
 
 export async function registrarse(datos: DatosRegistro): Promise<Sesion> {

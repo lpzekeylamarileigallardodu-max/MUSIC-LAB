@@ -281,3 +281,38 @@ export const IconMas = (p: IconProps) => (
     <path d="M12 5v14M5 12h14" />
   </Linea>
 );
+
+export const IconBuscar = (p: IconProps) => (
+  <Linea {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </Linea>
+);
+
+export const IconCuadricula = (p: IconProps) => (
+  <Linea {...p}>
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <rect x="14" y="14" width="7" height="7" rx="1" />
+  </Linea>
+);
+
+export const IconVolver = (p: IconProps) => (
+  <Linea {...p}>
+    <path d="M19 12H5M12 19l-7-7 7-7" />
+  </Linea>
+);
+
+export const IconLlave = (p: IconProps) => (
+  <Linea {...p}>
+    <circle cx="7.5" cy="15.5" r="4.5" />
+    <path d="m10.7 12.3 9.3-9.3M17 6l3 3M15 8l2 2" />
+  </Linea>
+);
+
+export const IconTexto = (p: IconProps) => (
+  <Linea {...p}>
+    <path d="M4 7V5h16v2M9 19h6M12 5v14" />
+  </Linea>
+);
