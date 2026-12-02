@@ -50,7 +50,7 @@ export default function Navbar({ theme, sesion, onToggleTheme, onLogin, onLogout
             </ConLeyenda>
           </>
         ) : (
-          <ConLeyenda texto="Entra con tu CI y contraseña">
+          <ConLeyenda texto="Entra con tu correo y contraseña">
             <button className="btn-primary" onClick={onLogin}>
               <IconUsuario size={16} /> Iniciar Sesión
             </button>

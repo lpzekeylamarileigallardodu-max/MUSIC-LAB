@@ -1,6 +1,6 @@
 PERFILES DE PRUEBA - ACADEMIA JAIME GALLARDO
-Se entra con el CI. Contrasena de todos: clave123
-Si alguien olvida su contrasena: "Olvidaste tu contrasena?" y pone su CI.
+Se entra con el correo (o el CI). Contrasena de todos: clave123
+Si alguien olvida su contrasena: "Olvidaste tu contrasena?" y pone su correo.
 
 ADMINISTRATIVOS          CI        correo
 Admin (director)         4567890   admin@academiajaimegallardo.com

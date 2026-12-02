@@ -82,13 +82,13 @@ async function peticion<T>(metodo: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", 
   return datos as T;
 }
 
-export async function iniciarSesion(ci: string, password: string): Promise<Sesion> {
-  const r = await peticion<Sesion>("POST", "/api/auth/login", { ci, password });
+export async function iniciarSesion(usuario: string, password: string): Promise<Sesion> {
+  const r = await peticion<Sesion>("POST", "/api/auth/login", { usuario, password });
   return { tipoUsuario: r.tipoUsuario, nombre: r.nombre };
 }
 
-export async function pedirRecuperacion(ci: string): Promise<string> {
-  const r = await peticion<{ mensaje: string }>("POST", "/api/auth/recuperar", { ci });
+export async function pedirRecuperacion(usuario: string): Promise<string> {
+  const r = await peticion<{ mensaje: string }>("POST", "/api/auth/recuperar", { usuario });
   return r.mensaje;
 }
 

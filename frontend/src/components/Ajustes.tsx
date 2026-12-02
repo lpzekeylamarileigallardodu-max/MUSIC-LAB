@@ -73,7 +73,7 @@ export default function Ajustes({ sesion, theme, tamano, onTheme, onTamano, onCe
               </span>
               <div>
                 <strong>{sesion.nombre}</strong>
-                <small>{TIPO_LEGIBLE[sesion.tipoUsuario]} · entras con tu CI</small>
+                <small>{TIPO_LEGIBLE[sesion.tipoUsuario]} · entras con tu correo o tu CI</small>
               </div>
             </div>
           </section>

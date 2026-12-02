@@ -42,13 +42,13 @@ export default function AuthModal({ open, tab, motivo, token, onTabChange, onClo
 
     try {
       if (tab === "login") {
-        const sesion = await iniciarSesion(campo(form, "ci") ?? "", String(form.get("password") ?? ""));
+        const sesion = await iniciarSesion(campo(form, "usuario") ?? "", String(form.get("password") ?? ""));
         onLoginSuccess(sesion);
         return;
       }
 
       if (tab === "recuperar") {
-        setAviso(await pedirRecuperacion(campo(form, "ci") ?? ""));
+        setAviso(await pedirRecuperacion(campo(form, "usuario") ?? ""));
         return;
       }
 
@@ -119,12 +119,12 @@ export default function AuthModal({ open, tab, motivo, token, onTabChange, onClo
             <>
               <h3 className="auth-titulo">Recuperar contraseña</h3>
               <p className="auth-ayuda">
-                Escribe tu CI. Te mandaremos un correo con un enlace para crear una contraseña nueva. El enlace sirve una sola vez
+                Escribe tu correo o tu CI. Te mandaremos un correo con un enlace para crear una contraseña nueva. El enlace sirve una sola vez
                 y vence en 30 minutos.
               </p>
               <label>
-                CI
-                <input name="ci" inputMode="numeric" placeholder="12345678" maxLength={20} autoComplete="off" required />
+                CORREO O CI
+                <input name="usuario" placeholder="correo@ejemplo.com" maxLength={150} autoComplete="off" required />
               </label>
               <button className="btn-primary big full" type="submit" disabled={enviando}>
                 {enviando ? "Enviando..." : "Enviar enlace"}
@@ -156,8 +156,8 @@ export default function AuthModal({ open, tab, motivo, token, onTabChange, onClo
           {tab === "login" && (
             <>
               <label>
-                CI
-                <input name="ci" inputMode="numeric" placeholder="12345678" maxLength={20} autoComplete="username" required />
+                CORREO O CI
+                <input name="usuario" placeholder="correo@ejemplo.com" maxLength={150} autoComplete="username" required />
               </label>
               <label>
                 CONTRASEÑA

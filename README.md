@@ -10,7 +10,7 @@ Sistema de gestión de una academia de música: inscripciones, cuotas y pagos, h
 
 1. Instalar Docker Desktop, Java 21 y Node (o doble clic en `INSTALAR_TODO.bat`, que instala lo que falte).
 2. Doble clic en `INICIAR.bat`: levanta la base en Docker (`localhost:5433`), el backend (`localhost:8080`) y el frontend (`localhost:5173`).
-3. Se entra con el **CI** y la contraseña. Usuarios de prueba en `perfiles_prueba.txt` (clave `clave123`).
+3. Se entra con el **correo** (o el CI) y la contraseña. Usuarios de prueba en `perfiles_prueba.txt` (clave `clave123`).
 
 Para comprobar que todo responde: doble clic en `PROBAR.bat` (resultado en `pruebas/probar.log`).
 

@@ -44,7 +44,7 @@ public class AuthController {
     public ResponseEntity<LoginRespuestaDto> login(@Valid @RequestBody LoginDto dto,
                                                    HttpServletRequest request,
                                                    HttpServletResponse response) {
-        LoginResultado resultado = autenticacion.login(dto.ci(), dto.password());
+        LoginResultado resultado = autenticacion.login(dto.usuario(), dto.password());
 
         LoginRespuestaDto cuerpo = new LoginRespuestaDto(
                 resultado.autenticado(),

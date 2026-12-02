@@ -4,7 +4,7 @@ public interface CuentaCasosDeUso {
 
     int MINUTOS_VALIDEZ = 30;
 
-    String solicitarRecuperacion(String ci, String ip);
+    String solicitarRecuperacion(String usuario, String ip);
 
     void restablecer(String token, String passwordNueva, String ip);
 

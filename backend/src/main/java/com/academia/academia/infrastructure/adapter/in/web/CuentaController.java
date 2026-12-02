@@ -13,7 +13,7 @@ import java.util.Map;
 @RestController
 public class CuentaController {
 
-    public record RecuperarDto(String ci) {
+    public record RecuperarDto(String usuario) {
     }
 
     public record RestablecerDto(String token, String password) {
@@ -30,13 +30,13 @@ public class CuentaController {
 
     @PostMapping("/api/auth/recuperar")
     public Map<String, String> recuperar(@RequestBody RecuperarDto dto, HttpServletRequest request) {
-        return Map.of("mensaje", cuenta.solicitarRecuperacion(dto.ci(), request.getRemoteAddr()));
+        return Map.of("mensaje", cuenta.solicitarRecuperacion(dto.usuario(), request.getRemoteAddr()));
     }
 
     @PostMapping("/api/auth/restablecer")
     public Map<String, String> restablecer(@RequestBody RestablecerDto dto, HttpServletRequest request) {
         cuenta.restablecer(dto.token(), dto.password(), request.getRemoteAddr());
-        return Map.of("mensaje", "Listo. Ya puedes entrar con tu CI y tu contraseña nueva.");
+        return Map.of("mensaje", "Listo. Ya puedes entrar con tu correo y tu contraseña nueva.");
     }
 
     @PostMapping("/api/cuenta/password")

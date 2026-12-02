@@ -45,13 +45,13 @@ public class CuentaServiceImpl implements CuentaCasosDeUso {
 
     @Override
     @Transactional
-    public String solicitarRecuperacion(String ci, String ip) {
-        String respuesta = "Si el CI está registrado, te enviamos un correo con un enlace para crear una contraseña nueva. Vence en "
+    public String solicitarRecuperacion(String usuarioIngresado, String ip) {
+        String respuesta = "Si la cuenta existe, te enviamos un correo con un enlace para crear una contraseña nueva. Vence en "
                 + MINUTOS_VALIDEZ + " minutos.";
-        if (ci == null || ci.isBlank()) {
-            throw new ReglaDeNegocioException("Escribe tu CI");
+        if (usuarioIngresado == null || usuarioIngresado.isBlank()) {
+            throw new ReglaDeNegocioException("Escribe tu correo o tu CI");
         }
-        Optional<Usuario> encontrado = usuarios.buscarPorCi(ci.trim());
+        Optional<Usuario> encontrado = AutenticacionServiceImpl.buscarPorCorreoOCi(usuarios, usuarioIngresado);
         if (encontrado.isEmpty() || !Boolean.TRUE.equals(encontrado.get().getActivo())) {
             return respuesta;
         }
