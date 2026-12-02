@@ -693,3 +693,43 @@ export const estEnviarComprobante = (
   nroComprobante: string | null,
   urlComprobante: string,
 ) => peticion<ResultadoPago>("POST", `/api/estudiante/cuotas/${idCuota}/comprobante`, { metodoPago, nroComprobante, urlComprobante });
+
+export type TipoEvento = "RECITAL" | "CONCIERTO" | "TALLER" | "AUDICION" | "OTRO";
+export type EstadoEvento = "PENDIENTE" | "APROBADO" | "REALIZADO" | "CANCELADO";
+
+export interface EventoPublico {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  tipo: TipoEvento;
+  inicio: string;
+  fin: string | null;
+  lugar: string;
+}
+
+export interface EventoAdmin extends EventoPublico {
+  idAula: number | null;
+  estado: EstadoEvento;
+  creador: string | null;
+}
+
+export interface ListadoEventos {
+  eventos: EventoAdmin[];
+  aulas: { id: number; nombre: string }[];
+}
+
+export interface NuevoEvento {
+  nombre: string;
+  descripcion: string | null;
+  tipo: TipoEvento;
+  inicio: string;
+  fin: string | null;
+  idAula: number | null;
+  lugarExterno: string | null;
+}
+
+export const proximosEventos = () => peticion<EventoPublico[]>("GET", "/api/eventos");
+export const adminEventos = () => peticion<ListadoEventos>("GET", "/api/admin/eventos");
+export const adminCrearEvento = (datos: NuevoEvento) => peticion<EventoAdmin>("POST", "/api/admin/eventos", datos);
+export const adminEstadoEvento = (id: number, estado: EstadoEvento) =>
+  peticion<EventoAdmin>("PATCH", `/api/admin/eventos/${id}/estado`, { estado });

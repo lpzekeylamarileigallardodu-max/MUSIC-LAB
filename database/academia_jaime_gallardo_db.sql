@@ -1239,7 +1239,8 @@ INSERT INTO evento (id_evento, nombre_evento, descripcion, tipo_evento, fecha_ho
 VALUES
     (1, 'Recital de fin de año',      'Presentación de estudiantes de todos los cursos.', 'RECITAL',  '2026-12-12 18:00', '2026-12-12 20:30', 5,    NULL, 'APROBADO',  13, 1,    '2026-10-10 09:00:00'),
     (2, 'Audición de guitarra',       'Audición interna para el grupo de guitarra.',      'AUDICION', '2026-11-07 16:00', '2026-11-07 18:00', 1,    NULL, 'PENDIENTE', 2,  NULL, NULL),
-    (3, 'Taller de técnica vocal',    'Taller abierto sobre respiración y proyección.',   'TALLER',   '2026-09-26 10:00', '2026-09-26 12:00', 3,    NULL, 'REALIZADO', 4,  1,    '2026-09-10 12:00:00');
+    (3, 'Taller de técnica vocal',    'Taller abierto sobre respiración y proyección.',   'TALLER',   '2026-09-26 10:00', '2026-09-26 12:00', 3,    NULL, 'REALIZADO', 4,  1,    '2026-09-10 12:00:00'),
+    (4, 'Concierto de Navidad',       'Presentación musical de estudiantes y docentes: guitarra, piano, canto y batería. Entrada libre para familias.', 'CONCIERTO', '2026-12-24 19:00', '2026-12-24 21:00', 5, NULL, 'APROBADO', 1, 1, '2026-12-02 16:30:00');
 
 INSERT INTO participacion_evento (id_evento, id_usuario, rol_participacion, detalle, estado_participacion)
 VALUES

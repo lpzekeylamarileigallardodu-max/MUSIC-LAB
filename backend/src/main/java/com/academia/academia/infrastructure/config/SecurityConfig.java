@@ -51,13 +51,15 @@ public class SecurityConfig {
                 .exceptionHandling(errores -> errores.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/recuperar", "/api/auth/restablecer").permitAll()
-                        .requestMatchers("/api/health", "/api/cursos").permitAll()
+                        .requestMatchers("/api/health", "/api/cursos", "/api/eventos").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/imagenes/**", "/favicon.ico").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/api/admin/horarios").hasAnyRole(DIRECTOR, SECRETARIA, RECEPCIONISTA)
                         .requestMatchers(HttpMethod.POST, "/api/admin/horarios/verificar").hasAnyRole(DIRECTOR, SECRETARIA, RECEPCIONISTA)
                         .requestMatchers("/api/admin/horarios/**").hasAnyRole(DIRECTOR, SECRETARIA)
 
+                        .requestMatchers(HttpMethod.POST, "/api/admin/eventos").hasRole(DIRECTOR)
+                        .requestMatchers(HttpMethod.PATCH, "/api/admin/eventos/*/estado").hasRole(DIRECTOR)
                         .requestMatchers(HttpMethod.PATCH, "/api/admin/usuarios/*/estado").hasRole(DIRECTOR)
                         .requestMatchers(HttpMethod.PUT, "/api/admin/usuarios/*").hasRole(DIRECTOR)
                         .requestMatchers(HttpMethod.DELETE, "/api/admin/usuarios/*").hasRole(DIRECTOR)

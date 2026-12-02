@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Sesion, TipoUsuario } from "../../api";
-import { IconCalendario, IconDinero, IconInicio, IconLibro, IconMusica, IconReloj, IconUsuario } from "../Icons";
+import { IconCalendario, IconDinero, IconInicio, IconLibro, IconMicrofono, IconMusica, IconReloj, IconUsuario } from "../Icons";
 import { TIPO_LEGIBLE } from "./util";
 import Resumen from "./Resumen";
 import UsuariosAdmin from "./UsuariosAdmin";
@@ -8,11 +8,12 @@ import ClasesPruebaAdmin from "./ClasesPruebaAdmin";
 import CursosAdmin from "./CursosAdmin";
 import PagosAdmin from "./PagosAdmin";
 import ReportesAdmin from "./ReportesAdmin";
+import EventosAdmin from "./EventosAdmin";
 import HorariosAdmin from "../horario/HorariosAdmin";
 import "./admin.css";
 import { useIrASeccion } from "../Notificaciones";
 
-export type Seccion = "resumen" | "usuarios" | "clases" | "cursos" | "horarios" | "pagos" | "reportes";
+export type Seccion = "resumen" | "usuarios" | "clases" | "cursos" | "horarios" | "eventos" | "pagos" | "reportes";
 
 type Props = {
   sesion: Sesion;
@@ -31,6 +32,7 @@ const MENU: ItemMenu[] = [
   { id: "clases", titulo: "Clases de prueba", icono: <IconCalendario size={18} />, permitidos: TODOS },
   { id: "cursos", titulo: "Cursos", icono: <IconMusica size={18} />, permitidos: TODOS },
   { id: "horarios", titulo: "Horarios", icono: <IconReloj size={18} />, permitidos: TODOS },
+  { id: "eventos", titulo: "Eventos", icono: <IconMicrofono size={18} />, permitidos: TODOS },
   { id: "pagos", titulo: "Pagos y cuotas", icono: <IconDinero size={18} />, permitidos: DIRECCION_Y_SECRETARIA },
   { id: "reportes", titulo: "Reportes", icono: <IconLibro size={18} />, permitidos: TODOS },
 ];
@@ -72,6 +74,7 @@ export default function PanelAdmin({ sesion, onSesionExpirada }: Props) {
         {actual.id === "clases" && <ClasesPruebaAdmin {...props} />}
         {actual.id === "cursos" && <CursosAdmin {...props} />}
         {actual.id === "horarios" && <HorariosAdmin {...props} />}
+        {actual.id === "eventos" && <EventosAdmin {...props} />}
         {actual.id === "pagos" && <PagosAdmin {...props} />}
         {actual.id === "reportes" && <ReportesAdmin {...props} />}
       </main>

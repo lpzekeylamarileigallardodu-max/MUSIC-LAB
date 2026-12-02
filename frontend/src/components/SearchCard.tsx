@@ -8,6 +8,7 @@ import {
   type Horario,
   type Sesion,
 } from "../api";
+import EventosPublicos from "./EventosPublicos";
 import { IconFlecha, IconLibro, IconMicrofono, IconMusica, IconNota, IconReloj } from "./Icons";
 
 type TabId = "historia" | "prueba" | "horarios" | "eventos";
@@ -339,12 +340,8 @@ export default function SearchCard({ sesion, authAbierto, onRequiereAuth }: Prop
 
         {tab === "eventos" && (
           <>
-            <p className="muted">
-              Recitales, audiciones y talleres de la academia. Aquí se mostrarán los próximos eventos aprobados.
-            </p>
-            <div className="card-actions">
-              <Boton leyenda="Mira los conciertos y recitales que vienen">Ver próximos eventos</Boton>
-            </div>
+            <p className="muted">Recitales, conciertos, audiciones y talleres de la academia. ¡Estás invitado!</p>
+            <EventosPublicos />
           </>
         )}
       </div>

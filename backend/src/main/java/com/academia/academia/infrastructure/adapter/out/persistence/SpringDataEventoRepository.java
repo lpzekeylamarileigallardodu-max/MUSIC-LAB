@@ -20,4 +20,25 @@ public interface SpringDataEventoRepository extends JpaRepository<EventoJpaEntit
             where e.estado in ('APROBADO', 'REALIZADO')
             order by e.inicio desc""")
     List<Object[]> visiblesPara(@Param("idUsuario") Integer idUsuario);
+
+    @Query("""
+            select e, a.nombreAula from EventoJpaEntity e
+            left join e.aula a
+            where e.estado = 'APROBADO' and e.inicio >= :desde
+            order by e.inicio asc""")
+    List<Object[]> aprobadosDesde(@Param("desde") LocalDateTime desde);
+
+    @Query("""
+            select e, a.nombreAula, u.nombreCompleto from EventoJpaEntity e
+            left join e.aula a
+            left join UsuarioJpaEntity u on u.id = e.idUsuarioCreador
+            order by e.inicio desc""")
+    List<Object[]> todosConDetalle();
+
+    @Query("""
+            select e, a.nombreAula, u.nombreCompleto from EventoJpaEntity e
+            left join e.aula a
+            left join UsuarioJpaEntity u on u.id = e.idUsuarioCreador
+            where e.id = :id""")
+    List<Object[]> unoConDetalle(@Param("id") Integer id);
 }
