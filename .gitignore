@@ -1,16 +1,13 @@
-# Dependencias y compilados
 node_modules/
 frontend/dist/
 backend/build/
 backend/.gradle/
 .gradle/
 
-# IDE
 .idea/
 *.iml
 .vscode/
 
-# Logs y pruebas locales
 *.log
 pruebas/
 backend/salida.txt

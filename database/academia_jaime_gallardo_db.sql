@@ -1,47 +1,3 @@
--- ============================================================
--- ACADEMIA JAIME GALLARDO - BASE DE DATOS (PostgreSQL)
--- Roles: ADMINISTRATIVO (DIRECTOR / SECRETARIA / RECEPCIONISTA),
---        DOCENTE, ESTUDIANTE, INVITADO
--- Estado ACTIVO / INACTIVO en usuario, curso, horario y aula
--- Incluye: aulas, cuotas, prospectos, inventario de instrumentos,
---          bitácora, recuperación de contraseña, material de apoyo
---          y eventos.
---
--- ⚠ SOLO PARA DESARROLLO: los DROP TABLE ... CASCADE de abajo borran
---   todos los datos cada vez que se ejecuta el script.
---
--- Para empezar de cero (conectado a la base 'postgres', con el backend apagado):
---   DROP DATABASE IF EXISTS academia_jaime_gallardo WITH (FORCE);
---   CREATE DATABASE academia_jaime_gallardo ENCODING 'UTF8';
--- Luego abre una consulta sobre academia_jaime_gallardo y ejecuta este script completo.
---
--- CAMBIOS RESPECTO A LA VERSIÓN ANTERIOR
---   1) bcrypt con costo 10 (el mismo que usa Spring Security por defecto).
---   2) Días de la semana SIN tilde (MIERCOLES, SABADO); el backend usa
---      un enum DayOfWeek. Se simplificó el trigger de choque de horario.
---   3) transaccion.id_usuario = quién verificó/registró el pago. Solo puede
---      ser NULL mientras la transacción está PENDIENTE (a la espera de que
---      la secretaria revise el comprobante).
---   4) Pago con el QR fijo de la academia + verificación manual del
---      comprobante: nro_comprobante (único, evita reutilizar un comprobante),
---      url_comprobante, monto_recibido y fecha_confirmacion.
---   5) Se eliminó el trigger de bitácora de usuario: la bitácora la
---      registra el backend (puerto/adaptador de auditoría).
---   6) Las cuotas VENCIDA del ejemplo usan CURRENT_DATE. En el backend,
---      una tarea @Scheduled actualizará cuotas VENCIDA y préstamos
---      ATRASADO.
---   7) Rol INVITADO: quien se registra en la web queda como INVITADO y pasa a
---      ESTUDIANTE cuando la academia lo inscribe (el backend cambia el rol y
---      crea su fila en estudiante).
---   8) prospecto.id_usuario_registro y clase_prueba.id_usuario_registro aceptan
---      NULL: las solicitudes hechas desde la web no las registra un administrativo.
---
--- NOTA DE DISEÑO: los triggers de abajo son una segunda línea de defensa.
--- La validación principal de las reglas de negocio debe estar en el
--- dominio (Java); el backend traduce los errores de PostgreSQL a
--- mensajes claros.
--- ============================================================
-
 DROP TABLE IF EXISTS participacion_evento CASCADE;
 DROP TABLE IF EXISTS evento               CASCADE;
 DROP TABLE IF EXISTS material_apoyo       CASCADE;
@@ -75,14 +31,7 @@ DROP FUNCTION IF EXISTS fn_validar_prestamo_disponible();
 DROP FUNCTION IF EXISTS fn_sync_estado_instrumento();
 DROP FUNCTION IF EXISTS fn_validar_material_docente();
 DROP FUNCTION IF EXISTS fn_validar_aprobador_evento();
-DROP FUNCTION IF EXISTS fn_bitacora_usuario_activo();   -- ya no se usa (versión anterior)
-
--- pgcrypto: permite generar y verificar hashes bcrypt para las contraseñas
--- (sin pgcrypto: las claves de ejemplo van ya hasheadas con bcrypt costo 10 = 'clave123')
-
--- ============================================================
--- ROL Y USUARIO
--- ============================================================
+DROP FUNCTION IF EXISTS fn_bitacora_usuario_activo();
 
 CREATE TABLE rol (
     id_rol     SERIAL PRIMARY KEY,
@@ -101,7 +50,7 @@ CREATE TABLE usuario (
     correo          VARCHAR(150) NOT NULL UNIQUE,
     telefono        VARCHAR(30),
     contrasena      VARCHAR(255) NOT NULL,
-    activo          BOOLEAN      NOT NULL DEFAULT TRUE,   -- TRUE = activo, FALSE = inactivo
+    activo          BOOLEAN      NOT NULL DEFAULT TRUE,
     fecha_registro  TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_usuario_rol
@@ -116,10 +65,6 @@ CREATE TABLE usuario (
     CONSTRAINT chk_usuario_telefono
         CHECK (telefono IS NULL OR telefono ~ '^[0-9+() -]{6,30}$')
 );
-
--- ============================================================
--- TABLAS POR TIPO DE USUARIO
--- ============================================================
 
 CREATE TABLE administrativo (
     id_usuario INTEGER PRIMARY KEY,
@@ -152,13 +97,9 @@ CREATE TABLE estudiante (
         ON DELETE CASCADE
 );
 
--- ============================================================
--- CURSOS, AULAS Y HORARIOS
--- ============================================================
-
 CREATE TABLE curso (
     id_curso      SERIAL PRIMARY KEY,
-    id_usuario    INTEGER      NOT NULL,              -- docente que dicta el curso
+    id_usuario    INTEGER      NOT NULL,
     nombre_curso  VARCHAR(100) NOT NULL,
     descripcion   TEXT,
     costo_mensual NUMERIC(10,2),
@@ -184,7 +125,6 @@ CREATE TABLE aula (
         CHECK (capacidad IS NULL OR capacidad > 0)
 );
 
--- El día se guarda en MAYÚSCULAS y SIN TILDE (coincide con el enum de Java).
 CREATE TABLE horario (
     id_horario  SERIAL PRIMARY KEY,
     id_curso    INTEGER     NOT NULL,
@@ -214,10 +154,6 @@ CREATE TABLE horario (
         UNIQUE (id_curso, dia, hora_inicio)
 );
 
--- ============================================================
--- INSCRIPCIÓN (MATRÍCULA)
--- ============================================================
-
 CREATE TABLE inscripcion (
     id_inscripcion     SERIAL PRIMARY KEY,
     id_usuario         INTEGER     NOT NULL,
@@ -244,11 +180,6 @@ CREATE TABLE inscripcion (
     CONSTRAINT chk_inscripcion_estado
         CHECK (estado_inscripcion IN ('ACTIVA','INACTIVA','RETIRADA','FINALIZADA'))
 );
-
--- ============================================================
--- CUOTAS (mensualidades que debe cada inscripción)
--- Permite saber quién está al día, quién debe y qué meses.
--- ============================================================
 
 CREATE TABLE cuota (
     id_cuota          SERIAL PRIMARY KEY,
@@ -277,15 +208,11 @@ CREATE TABLE cuota (
         CHECK (estado_cuota IN ('PENDIENTE','PAGADA','VENCIDA','ANULADA'))
 );
 
--- ============================================================
--- PAGOS Y TRANSACCIONES
--- ============================================================
-
 CREATE TABLE pago (
     id_pago        SERIAL PRIMARY KEY,
     id_usuario     INTEGER       NOT NULL,
     id_inscripcion INTEGER       NOT NULL,
-    id_cuota       INTEGER,                      -- cuota que cubre este pago
+    id_cuota       INTEGER,
     monto_total    NUMERIC(10,2) NOT NULL,
     fecha_pago     TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     concepto       VARCHAR(150),
@@ -312,31 +239,19 @@ CREATE TABLE pago (
         CHECK (monto_total >= 0)
 );
 
--- Detalle de cada intento de cobro de un pago.
--- Un pago puede tener varias transacciones (ej.: un comprobante rechazado y luego otro válido).
---
--- FLUJO DE PAGO CON EL QR FIJO DE LA ACADEMIA (verificación manual):
---   1) El estudiante paga escaneando el QR de la academia (el mismo para todos,
---      generado en el banco) y escribe su nombre o CI en la glosa.
---   2) Muestra el comprobante a secretaría (o lo sube desde la web): se crea
---      una transaccion PENDIENTE con nro_comprobante y, si lo subió, url_comprobante.
---   3) La secretaria verifica en la app o estado de cuenta del banco que el
---      depósito exista y que el monto coincida con la cuota.
---   4) Si todo está bien: transaccion APROBADA y cuota PAGADA (en una sola
---      transacción de base de datos). Si no: RECHAZADA con su codigo_error.
 CREATE TABLE transaccion (
     id_transaccion     SERIAL PRIMARY KEY,
     id_pago            INTEGER      NOT NULL,
-    id_usuario         INTEGER,                        -- quién la verificó/registró; NULL solo si está PENDIENTE
+    id_usuario         INTEGER,
     fecha_hora         TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     metodo_pago        VARCHAR(50)  NOT NULL,
     estado_transaccion VARCHAR(30)  NOT NULL DEFAULT 'PENDIENTE',
     codigo_error       VARCHAR(50),
     observaciones      TEXT,
-    nro_comprobante    VARCHAR(100) UNIQUE,            -- nro de operación del banco (evita usar el mismo comprobante dos veces)
-    url_comprobante    VARCHAR(500),                   -- foto o captura del comprobante, si se guardó
-    monto_recibido     NUMERIC(10,2),                  -- monto que verificó la secretaria
-    fecha_confirmacion TIMESTAMP(3),                   -- cuándo se aprobó
+    nro_comprobante    VARCHAR(100) UNIQUE,
+    url_comprobante    VARCHAR(500),
+    monto_recibido     NUMERIC(10,2),
+    fecha_confirmacion TIMESTAMP(3),
 
     CONSTRAINT fk_transaccion_pago
         FOREIGN KEY (id_pago)
@@ -360,11 +275,9 @@ CREATE TABLE transaccion (
             OR (estado_transaccion <> 'RECHAZADA')
         ),
 
-    -- Toda decisión (aprobar, rechazar, anular) la toma una persona de la academia
     CONSTRAINT chk_transaccion_procesador
         CHECK (estado_transaccion = 'PENDIENTE' OR id_usuario IS NOT NULL),
 
-    -- Un pago por QR aprobado debe tener el número de comprobante del banco
     CONSTRAINT chk_transaccion_qr_comprobante
         CHECK (NOT (metodo_pago = 'QR' AND estado_transaccion = 'APROBADA')
                OR nro_comprobante IS NOT NULL),
@@ -372,10 +285,6 @@ CREATE TABLE transaccion (
     CONSTRAINT chk_transaccion_monto_recibido
         CHECK (monto_recibido IS NULL OR monto_recibido >= 0)
 );
-
--- ============================================================
--- ASISTENCIA Y EVALUACIÓN
--- ============================================================
 
 CREATE TABLE asistencia (
     id_asistencia     SERIAL PRIMARY KEY,
@@ -413,10 +322,6 @@ CREATE TABLE evaluacion (
         CHECK (nota IS NULL OR (nota >= 0 AND nota <= 100))
 );
 
--- ============================================================
--- PROSPECTOS Y CLASES DE PRUEBA (funciones de la recepcionista)
--- ============================================================
-
 CREATE TABLE prospecto (
     id_prospecto        SERIAL PRIMARY KEY,
     nombre_completo     VARCHAR(150) NOT NULL,
@@ -426,7 +331,7 @@ CREATE TABLE prospecto (
     estado_prospecto    VARCHAR(30)  NOT NULL DEFAULT 'NUEVO',
     observaciones       TEXT,
     fecha_registro      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_usuario_registro INTEGER,                 -- administrativo que lo registró (NULL = solicitud desde la web)
+    id_usuario_registro INTEGER,
 
     CONSTRAINT fk_prospecto_administrativo
         FOREIGN KEY (id_usuario_registro)
@@ -444,7 +349,7 @@ CREATE TABLE clase_prueba (
     fecha_hora          TIMESTAMP    NOT NULL,
     estado_clase        VARCHAR(30)  NOT NULL DEFAULT 'PROGRAMADA',
     observaciones       TEXT,
-    id_usuario_registro INTEGER,                 -- NULL = solicitud desde la web
+    id_usuario_registro INTEGER,
 
     CONSTRAINT fk_clase_prueba_prospecto
         FOREIGN KEY (id_prospecto)
@@ -465,15 +370,11 @@ CREATE TABLE clase_prueba (
         CHECK (estado_clase IN ('PROGRAMADA','REALIZADA','CANCELADA','NO_ASISTIO'))
 );
 
--- ============================================================
--- INVENTARIO: INSTRUMENTOS Y PRÉSTAMOS
--- ============================================================
-
 CREATE TABLE instrumento (
     id_instrumento      SERIAL PRIMARY KEY,
     codigo_inventario   VARCHAR(30)  NOT NULL UNIQUE,
     nombre_instrumento  VARCHAR(100) NOT NULL,
-    tipo_instrumento    VARCHAR(50),               -- cuerda, teclado, percusión, etc.
+    tipo_instrumento    VARCHAR(50),
     marca               VARCHAR(50),
     fecha_adquisicion   DATE,
     estado_instrumento  VARCHAR(30)  NOT NULL DEFAULT 'DISPONIBLE',
@@ -486,8 +387,8 @@ CREATE TABLE instrumento (
 CREATE TABLE prestamo_instrumento (
     id_prestamo               SERIAL PRIMARY KEY,
     id_instrumento            INTEGER      NOT NULL,
-    id_usuario_prestatario    INTEGER      NOT NULL,   -- estudiante o docente que lo recibe
-    id_usuario_registro       INTEGER      NOT NULL,   -- administrativo que registró el préstamo
+    id_usuario_prestatario    INTEGER      NOT NULL,
+    id_usuario_registro       INTEGER      NOT NULL,
     fecha_prestamo            TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_devolucion_prevista DATE         NOT NULL,
     fecha_devolucion_real     TIMESTAMP(3),
@@ -519,14 +420,9 @@ CREATE TABLE prestamo_instrumento (
         CHECK (fecha_devolucion_real IS NULL OR fecha_devolucion_real >= fecha_prestamo)
 );
 
--- ============================================================
--- BITÁCORA (AUDITORÍA) Y RECUPERACIÓN DE CONTRASEÑA
--- La bitácora la registra el backend (no hay trigger).
--- ============================================================
-
 CREATE TABLE bitacora (
     id_bitacora    BIGSERIAL PRIMARY KEY,
-    id_usuario     INTEGER,                         -- quién hizo la acción (NULL si se desconoce)
+    id_usuario     INTEGER,
     accion         VARCHAR(30)  NOT NULL,
     tabla_afectada VARCHAR(50),
     id_registro    VARCHAR(50),
@@ -544,7 +440,6 @@ CREATE TABLE bitacora (
                           'ELIMINAR','ACTIVAR','DESACTIVAR','ANULAR'))
 );
 
--- Se guarda el HASH del token, nunca el token en texto plano.
 CREATE TABLE token_recuperacion (
     id_token         SERIAL PRIMARY KEY,
     id_usuario       INTEGER      NOT NULL,
@@ -566,15 +461,10 @@ CREATE TABLE token_recuperacion (
         CHECK (usado = TRUE OR fecha_uso IS NULL)
 );
 
--- ============================================================
--- MATERIAL DE APOYO (lo sube el docente de cada curso)
--- Se guarda la ruta o URL del archivo, no el archivo en sí.
--- ============================================================
-
 CREATE TABLE material_apoyo (
     id_material   SERIAL PRIMARY KEY,
     id_curso      INTEGER      NOT NULL,
-    id_usuario    INTEGER      NOT NULL,               -- docente que lo subió
+    id_usuario    INTEGER      NOT NULL,
     titulo        VARCHAR(150) NOT NULL,
     descripcion   TEXT,
     tipo_material VARCHAR(20)  NOT NULL,
@@ -596,11 +486,6 @@ CREATE TABLE material_apoyo (
         CHECK (tipo_material IN ('PARTITURA','GUIA','AUDIO','VIDEO','ENLACE','OTRO'))
 );
 
--- ============================================================
--- EVENTOS Y PARTICIPACIÓN
--- Los eventos los propone cualquier usuario y los aprueba el director.
--- ============================================================
-
 CREATE TABLE evento (
     id_evento              SERIAL PRIMARY KEY,
     nombre_evento          VARCHAR(150) NOT NULL,
@@ -608,11 +493,11 @@ CREATE TABLE evento (
     tipo_evento            VARCHAR(20)  NOT NULL,
     fecha_hora_inicio      TIMESTAMP    NOT NULL,
     fecha_hora_fin         TIMESTAMP,
-    id_aula                INTEGER,                    -- si es dentro de la academia
-    lugar_externo          VARCHAR(150),               -- si es fuera de la academia
+    id_aula                INTEGER,
+    lugar_externo          VARCHAR(150),
     estado_evento          VARCHAR(20)  NOT NULL DEFAULT 'PENDIENTE',
     id_usuario_creador     INTEGER      NOT NULL,
-    id_usuario_aprobador   INTEGER,                    -- debe ser DIRECTOR
+    id_usuario_aprobador   INTEGER,
     fecha_aprobacion       TIMESTAMP(3),
 
     CONSTRAINT fk_evento_aula
@@ -646,9 +531,9 @@ CREATE TABLE evento (
 CREATE TABLE participacion_evento (
     id_participacion     SERIAL PRIMARY KEY,
     id_evento            INTEGER      NOT NULL,
-    id_usuario           INTEGER      NOT NULL,        -- estudiante o docente
+    id_usuario           INTEGER      NOT NULL,
     rol_participacion    VARCHAR(30)  NOT NULL,
-    detalle              VARCHAR(200),                 -- ej.: pieza que interpreta
+    detalle              VARCHAR(200),
     estado_participacion VARCHAR(20)  NOT NULL DEFAULT 'INSCRITO',
 
     CONSTRAINT fk_participacion_evento
@@ -670,10 +555,6 @@ CREATE TABLE participacion_evento (
     CONSTRAINT chk_participacion_estado
         CHECK (estado_participacion IN ('INSCRITO','CONFIRMADO','CANCELADO','ASISTIO'))
 );
-
--- ============================================================
--- ÍNDICES
--- ============================================================
 
 CREATE INDEX idx_usuario_rol          ON usuario(id_rol);
 CREATE INDEX idx_usuario_activo       ON usuario(activo);
@@ -702,14 +583,9 @@ CREATE INDEX idx_material_curso       ON material_apoyo(id_curso);
 CREATE INDEX idx_evento_fecha         ON evento(fecha_hora_inicio);
 CREATE INDEX idx_participacion_usuario ON participacion_evento(id_usuario);
 
--- Un instrumento solo puede tener UN préstamo vigente a la vez
 CREATE UNIQUE INDEX uq_prestamo_vigente
     ON prestamo_instrumento(id_instrumento)
     WHERE estado_prestamo IN ('ACTIVO','ATRASADO');
-
--- ============================================================
--- TRIGGERS: validar que el usuario tenga el rol correcto
--- ============================================================
 
 CREATE FUNCTION fn_validar_rol_administrativo()
 RETURNS TRIGGER AS $$
@@ -771,11 +647,6 @@ CREATE TRIGGER trg_estudiante_rol
     BEFORE INSERT OR UPDATE ON estudiante
     FOR EACH ROW EXECUTE FUNCTION fn_validar_rol_estudiante();
 
--- ============================================================
--- TRIGGERS: reglas de negocio
--- ============================================================
-
--- Solo se puede inscribir (INSERT) a un estudiante activo en un curso activo
 CREATE FUNCTION fn_validar_inscripcion_activa()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -793,7 +664,6 @@ CREATE TRIGGER trg_inscripcion_activa
     BEFORE INSERT ON inscripcion
     FOR EACH ROW EXECUTE FUNCTION fn_validar_inscripcion_activa();
 
--- Evita choques de horario: mismo aula o mismo docente, mismo día, horas que se cruzan
 CREATE FUNCTION fn_validar_choque_horario()
 RETURNS TRIGGER AS $$
 DECLARE
@@ -805,7 +675,6 @@ BEGIN
 
     SELECT id_usuario INTO v_docente FROM curso WHERE id_curso = NEW.id_curso;
 
-    -- Choque de aula
     IF EXISTS (
         SELECT 1
         FROM horario h
@@ -819,7 +688,6 @@ BEGIN
         RAISE EXCEPTION 'El aula % ya está ocupada el % en ese horario', NEW.id_aula, NEW.dia;
     END IF;
 
-    -- Choque de docente
     IF EXISTS (
         SELECT 1
         FROM horario h
@@ -842,7 +710,6 @@ CREATE TRIGGER trg_horario_choque
     BEFORE INSERT OR UPDATE ON horario
     FOR EACH ROW EXECUTE FUNCTION fn_validar_choque_horario();
 
--- Solo se presta un instrumento que esté DISPONIBLE
 CREATE FUNCTION fn_validar_prestamo_disponible()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -861,7 +728,6 @@ CREATE TRIGGER trg_prestamo_disponible
     BEFORE INSERT ON prestamo_instrumento
     FOR EACH ROW EXECUTE FUNCTION fn_validar_prestamo_disponible();
 
--- Mantiene sincronizado el estado del instrumento con su préstamo
 CREATE FUNCTION fn_sync_estado_instrumento()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -884,7 +750,6 @@ CREATE TRIGGER trg_prestamo_sync_instrumento
     AFTER INSERT OR UPDATE OF estado_prestamo ON prestamo_instrumento
     FOR EACH ROW EXECUTE FUNCTION fn_sync_estado_instrumento();
 
--- El material solo lo puede subir el docente que dicta ese curso
 CREATE FUNCTION fn_validar_material_docente()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -903,7 +768,6 @@ CREATE TRIGGER trg_material_docente
     BEFORE INSERT OR UPDATE ON material_apoyo
     FOR EACH ROW EXECUTE FUNCTION fn_validar_material_docente();
 
--- Solo el DIRECTOR puede aprobar eventos
 CREATE FUNCTION fn_validar_aprobador_evento()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -922,10 +786,6 @@ CREATE TRIGGER trg_evento_aprobador
     BEFORE INSERT OR UPDATE ON evento
     FOR EACH ROW EXECUTE FUNCTION fn_validar_aprobador_evento();
 
--- ============================================================
--- DATOS DE EJEMPLO
--- ============================================================
-
 INSERT INTO rol (nombre_rol)
 VALUES
     ('ADMINISTRATIVO'),
@@ -933,20 +793,17 @@ VALUES
     ('ESTUDIANTE'),
     ('INVITADO');
 
--- Las contraseñas se guardan encriptadas con bcrypt (costo 10, compatible con
--- BCryptPasswordEncoder de Spring Security). El texto plano 'clave123' nunca
--- queda almacenado; solo su hash.
 INSERT INTO usuario (id_usuario, id_rol, nombre_completo, nombres, ap_pat, ap_mat, ci, direccion, correo, contrasena)
 VALUES
-    -- Administrativos
+
     (1,  1, 'Carlos Mamani Quispe',     'Carlos',   'Mamani',   'Quispe',   '4567890', 'Av. Arce 1234, La Paz',           'admin@academiajaimegallardo.com',          '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
     (13, 1, 'Rosa Choque Villca',       'Rosa',     'Choque',   'Villca',   '4678901', 'Calle Murillo 210, La Paz',       'secretaria@academiajaimegallardo.com',     '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
     (14, 1, 'Paola Condori Mamani',     'Paola',    'Condori',  'Mamani',   '4789012', 'Av. 6 de Agosto 950, La Paz',     'recepcion@academiajaimegallardo.com',      '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
-    -- Docentes
+
     (2,  2, 'Lucía Fernández Rojas',    'Lucía',    'Fernández','Rojas',    '5123456', 'Calle Sucre 456, La Paz',         'lucia.fernandez@academiajaimegallardo.com','$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
     (3,  2, 'Marco Vargas Choque',      'Marco',    'Vargas',   'Choque',   '5234567', 'Av. Camacho 789, La Paz',         'marco.vargas@academiajaimegallardo.com',   '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
     (4,  2, 'Andrea Salinas Peña',      'Andrea',   'Salinas',  'Peña',     '5345678', 'Calle Comercio 321, La Paz',      'andrea.salinas@academiajaimegallardo.com', '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
-    -- Estudiantes
+
     (5,  3, 'Diego Torrez Condori',     'Diego',    'Torrez',   'Condori',  '9012345', 'Zona Sopocachi, Calle Rosendo Gutiérrez 12', 'diego.torrez@correo.com',    '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
     (6,  3, 'Valeria Gutiérrez Apaza',  'Valeria',  'Gutiérrez','Apaza',    '9123456', 'Zona Miraflores, Av. Busch 55',   'valeria.gutierrez@correo.com','$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
     (7,  3, 'Sebastián Flores Mendoza', 'Sebastián','Flores',   'Mendoza',  '9234567', 'Zona Sur, Calle 21 de Calacoto 8','sebastian.flores@correo.com', '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
@@ -955,10 +812,9 @@ VALUES
     (10, 3, 'Fernanda Ayala Nina',      'Fernanda', 'Ayala',    'Nina',     '9567890', 'Zona Villa Fátima, Av. Las Américas 9', 'fernanda.ayala@correo.com', '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
     (11, 3, 'Joaquín Paredes Lima',     'Joaquín',  'Paredes',  'Lima',     '9678901', 'Zona Achumani, Calle 12 Nro 45',  'joaquin.paredes@correo.com',  '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
     (12, 3, 'Daniela Bustillos Cruz',   'Daniela',  'Bustillos','Cruz',     '9789012', 'Zona Calacoto, Calle 15 Nro 30',  'daniela.bustillos@correo.com','$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS'),
-    -- Invitado (se registró en la web y todavía no está inscrito)
+
     (15, 4, 'Lucas Mendoza Arce',      'Lucas',    'Mendoza',   'Arce',      '9890123', 'Zona Sopocachi, Calle Belisario Salinas 40', 'invitado@correo.com', '$2a$10$Gof00OtBPkdFm9pC2I/16.hpfeYuotTwq6yi8yK9V84eCBlzjTACS');
 
--- Teléfonos de ejemplo
 UPDATE usuario u
 SET telefono = t.tel
 FROM (VALUES
@@ -1006,8 +862,6 @@ VALUES
     (4, 'Aula 4',    5),
     (5, 'Auditorio', 80);
 
--- Nota: el sábado de Batería Básico está a las 08:00 para no chocar
--- con Canto (misma docente, sábado 10:00). Días sin tilde.
 INSERT INTO horario (id_curso, id_aula, dia, hora_inicio, hora_fin)
 VALUES
     (1, 1, 'LUNES',     '15:00', '16:30'),
@@ -1059,13 +913,6 @@ VALUES
     (15, 12, 12, 180.00, '2026-08-11 12:05:17.880', 'Mensualidad agosto - Guitarra Intermedio'),
     (16, 12, 13, 200.00, '2026-08-11 12:10:40.015', 'Mensualidad agosto - Piano Inicial');
 
--- Cada pago tiene al menos una transacción.
---  * id_usuario = quien verificó o registró: secretaria (13) o director (1).
---  * Los pagos por QR llevan el nro_comprobante del banco y la foto del comprobante.
---  * El comprobante del pago 6 se rechazó (monto incorrecto) y se pagó en ventanilla.
---  * Pendientes de ejemplo: la del pago 4 (transferencia por confirmar) y la del
---    pago 14 (comprobante enviado por el estudiante que nadie revisó: sin id_usuario).
--- El orden de inserción importa: el id 18 de la bitácora de ejemplo apunta a la última.
 INSERT INTO transaccion (id_pago, id_usuario, fecha_hora, metodo_pago, estado_transaccion, codigo_error, observaciones, nro_comprobante, url_comprobante)
 VALUES
     (1,  13,   '2026-08-05 09:00:12.500', 'EFECTIVO',      'APROBADA', NULL,               'Pago recibido en caja.',                          NULL,               NULL),
@@ -1087,7 +934,6 @@ VALUES
     (16, 13,   '2026-08-11 12:10:40.015', 'TRANSFERENCIA', 'APROBADA', NULL,               'Pago registrado por secretaría.',                 NULL,               NULL),
     (16, 1,    '2026-08-20 17:00:00.000', 'TRANSFERENCIA', 'ANULADA',  NULL,               'Estudiante canceló la inscripción; el director anula el pago.', NULL, NULL);
 
--- Para las transacciones aprobadas: monto recibido = monto del pago y fecha de confirmación
 UPDATE transaccion t
 SET monto_recibido     = p.monto_total,
     fecha_confirmacion = t.fecha_hora
@@ -1095,9 +941,6 @@ FROM pago p
 WHERE p.id_pago = t.id_pago
   AND t.estado_transaccion = 'APROBADA';
 
--- ---------- CUOTAS ----------
--- Cuotas de agosto, septiembre y octubre 2026 para cada inscripción ACTIVA.
--- Vencen el día 20 de cada mes.
 INSERT INTO cuota (id_inscripcion, mes, anio, monto, fecha_vencimiento)
 SELECT i.id_inscripcion, m.mes, 2026, c.costo_mensual, make_date(2026, m.mes, 20)
 FROM inscripcion i
@@ -1105,11 +948,9 @@ JOIN curso c ON c.id_curso = i.id_curso
 CROSS JOIN (VALUES (8), (9), (10)) AS m(mes)
 WHERE i.estado_inscripcion = 'ACTIVA';
 
--- Cuota de la inscripción inactiva (su pago fue anulado)
 INSERT INTO cuota (id_inscripcion, mes, anio, monto, fecha_vencimiento, estado_cuota)
 VALUES (13, 8, 2026, 200.00, '2026-08-20', 'ANULADA');
 
--- Enlazar cada pago con su cuota (mismo mes y año del pago)
 UPDATE pago p
 SET id_cuota = c.id_cuota
 FROM cuota c
@@ -1117,7 +958,6 @@ WHERE c.id_inscripcion = p.id_inscripcion
   AND c.mes  = EXTRACT(MONTH FROM p.fecha_pago)::INT
   AND c.anio = EXTRACT(YEAR  FROM p.fecha_pago)::INT;
 
--- Cuotas con al menos una transacción APROBADA pasan a PAGADA
 UPDATE cuota
 SET estado_cuota = 'PAGADA'
 WHERE estado_cuota = 'PENDIENTE'
@@ -1129,8 +969,6 @@ WHERE estado_cuota = 'PENDIENTE'
         AND t.estado_transaccion = 'APROBADA'
   );
 
--- Cuotas sin pagar con fecha de vencimiento ya pasada.
--- (En el backend lo hará una tarea programada todos los días.)
 UPDATE cuota
 SET estado_cuota = 'VENCIDA'
 WHERE estado_cuota = 'PENDIENTE'
@@ -1182,7 +1020,6 @@ VALUES
     (12, 'Evaluación 1 - Escalas',           81.00, '2026-08-27', 'Constante y dedicada.'),
     (12, 'Evaluación 2 - Punteo',            NULL,  '2026-09-25', 'Pendiente de rendir.');
 
--- Prospectos registrados por la recepcionista (id 14)
 INSERT INTO prospecto (nombre_completo, telefono, correo, instrumento_interes, estado_prospecto, observaciones, id_usuario_registro)
 VALUES
     ('Ricardo Mendoza Alanoca', '70123456', 'ricardo.mendoza@correo.com', 'Guitarra', 'CONTACTADO', 'Llamó preguntando por horarios de tarde.', 14),
@@ -1194,7 +1031,6 @@ VALUES
     (1, 1, '2026-10-20 15:00', 'PROGRAMADA', 'Clase de prueba de guitarra básico.', 14),
     (2, 5, '2026-10-21 17:00', 'PROGRAMADA', NULL,                                  14);
 
--- ---------- INSTRUMENTOS Y PRÉSTAMOS ----------
 INSERT INTO instrumento (id_instrumento, codigo_inventario, nombre_instrumento, tipo_instrumento, marca, fecha_adquisicion, estado_instrumento, observaciones)
 VALUES
     (1, 'INV-GUI-001', 'Guitarra acústica',  'CUERDA',     'Yamaha', '2025-02-10', 'DISPONIBLE',       NULL),
@@ -1204,14 +1040,12 @@ VALUES
     (5, 'INV-MIC-001', 'Micrófono',          'AUDIO',      'Shure',  '2025-06-01', 'DISPONIBLE',       NULL),
     (6, 'INV-VIO-001', 'Violín 4/4',         'CUERDA',     NULL,     '2024-08-05', 'EN_MANTENIMIENTO', 'Cambio de cuerdas y revisión del puente.');
 
--- Los préstamos activos/atrasados marcan el instrumento como PRESTADO automáticamente (trigger)
 INSERT INTO prestamo_instrumento (id_instrumento, id_usuario_prestatario, id_usuario_registro, fecha_prestamo, fecha_devolucion_prevista, fecha_devolucion_real, estado_prestamo, observaciones)
 VALUES
     (2, 6, 13, '2026-09-01 10:00:00', '2026-09-30', '2026-09-29 16:30:00', 'DEVUELTO', 'Devuelto en buen estado.'),
     (1, 5, 13, '2026-10-05 15:00:00', '2026-10-30', NULL,                  'ACTIVO',   'Para practicar en casa.'),
     (3, 7, 13, '2026-09-20 17:00:00', '2026-10-05', NULL,                  'ATRASADO', 'Aún no lo devuelve; se contactó al estudiante.');
 
--- ---------- BITÁCORA ----------
 INSERT INTO bitacora (id_usuario, accion, tabla_afectada, id_registro, descripcion, ip_origen, fecha_hora)
 VALUES
     (1,  'LOGIN',   'usuario',     '1',  'Inicio de sesión del director',            '190.129.10.5',  '2026-10-15 08:01:12.000'),
@@ -1220,13 +1054,11 @@ VALUES
     (14, 'CREAR',   'prospecto',   '1',  'Prospecto registrado por recepción',       '190.129.10.12', '2026-10-12 11:20:00.000'),
     (NULL,'LOGIN_FALLIDO','usuario', NULL, 'Intento de acceso con contraseña incorrecta (diego.torrez@correo.com)', '181.115.44.20', '2026-10-14 19:45:30.000');
 
--- ---------- TOKEN DE RECUPERACIÓN (ejemplo ya usado) ----------
 INSERT INTO token_recuperacion (id_usuario, token_hash, fecha_creacion, fecha_expiracion, usado, fecha_uso)
 VALUES
     (5, encode(sha256('token-ejemplo-123'::bytea), 'hex'),
      '2026-10-10 10:00:00', '2026-10-10 10:30:00', TRUE, '2026-10-10 10:12:00');
 
--- ---------- MATERIAL DE APOYO ----------
 INSERT INTO material_apoyo (id_curso, id_usuario, titulo, descripcion, tipo_material, url_archivo)
 VALUES
     (1, 2, 'Acordes mayores y menores',     'Diagramas de acordes para principiantes.',  'GUIA',      '/materiales/guitarra-basico/acordes.pdf'),
@@ -1234,7 +1066,6 @@ VALUES
     (3, 3, 'Partitura - Para Elisa',        'Versión simplificada para nivel inicial.',  'PARTITURA', '/materiales/piano-inicial/para-elisa.pdf'),
     (5, 4, 'Ejercicios de respiración',     'Rutina diaria de calentamiento vocal.',     'VIDEO',     'https://ejemplo.com/video-respiracion');
 
--- ---------- EVENTOS ----------
 INSERT INTO evento (id_evento, nombre_evento, descripcion, tipo_evento, fecha_hora_inicio, fecha_hora_fin, id_aula, lugar_externo, estado_evento, id_usuario_creador, id_usuario_aprobador, fecha_aprobacion)
 VALUES
     (1, 'Recital de fin de año',      'Presentación de estudiantes de todos los cursos.', 'RECITAL',  '2026-12-12 18:00', '2026-12-12 20:30', 5,    NULL, 'APROBADO',  13, 1,    '2026-10-10 09:00:00'),
@@ -1257,10 +1088,6 @@ VALUES
     (3, 7,  'ASISTENTE',       NULL,                              'ASISTIO'),
     (3, 10, 'ASISTENTE',       NULL,                              'ASISTIO');
 
--- ============================================================
--- AJUSTE DE SECUENCIAS
--- ============================================================
-
 SELECT setval(pg_get_serial_sequence('usuario',      'id_usuario'),      (SELECT MAX(id_usuario)      FROM usuario));
 SELECT setval(pg_get_serial_sequence('curso',        'id_curso'),        (SELECT MAX(id_curso)        FROM curso));
 SELECT setval(pg_get_serial_sequence('aula',         'id_aula'),         (SELECT MAX(id_aula)         FROM aula));
@@ -1269,99 +1096,6 @@ SELECT setval(pg_get_serial_sequence('pago',         'id_pago'),         (SELECT
 SELECT setval(pg_get_serial_sequence('transaccion',  'id_transaccion'),  (SELECT MAX(id_transaccion)  FROM transaccion));
 SELECT setval(pg_get_serial_sequence('instrumento',  'id_instrumento'),  (SELECT MAX(id_instrumento)  FROM instrumento));
 SELECT setval(pg_get_serial_sequence('evento',       'id_evento'),       (SELECT MAX(id_evento)       FROM evento));
-
--- ============================================================
--- EJEMPLOS DE USO
--- ============================================================
-
--- 1) LOGIN: solo entran usuarios ACTIVOS con contraseña correcta
---    (en la app lo hará Spring Security con BCryptPasswordEncoder)
--- SELECT u.id_usuario, u.nombre_completo, r.nombre_rol, a.cargo
--- FROM usuario u
--- JOIN rol r ON r.id_rol = u.id_rol
--- LEFT JOIN administrativo a ON a.id_usuario = u.id_usuario
--- WHERE u.correo = 'diego.torrez@correo.com'
---   AND u.contrasena = crypt('clave123', u.contrasena)
---   AND u.activo = TRUE;
-
--- 2) DESACTIVAR un usuario (el backend además inserta la acción en la bitácora)
--- UPDATE usuario SET activo = FALSE WHERE id_usuario = 5;
--- INSERT INTO bitacora (id_usuario, accion, tabla_afectada, id_registro, descripcion)
--- VALUES (1, 'DESACTIVAR', 'usuario', '5', 'Usuario desactivado por el director');
-
--- 3) Estudiantes con cuotas vencidas (reporte de morosos para el director)
--- SELECT u.nombre_completo, cu.nombre_curso, q.mes, q.anio, q.monto
--- FROM cuota q
--- JOIN inscripcion i ON i.id_inscripcion = q.id_inscripcion
--- JOIN usuario u     ON u.id_usuario = i.id_usuario
--- JOIN curso cu      ON cu.id_curso = i.id_curso
--- WHERE q.estado_cuota = 'VENCIDA'
--- ORDER BY u.nombre_completo, q.anio, q.mes;
-
--- 4) ¿Un estudiante está al día? (consulta de la recepcionista, solo lectura)
--- SELECT NOT EXISTS (
---     SELECT 1 FROM cuota q
---     JOIN inscripcion i ON i.id_inscripcion = q.id_inscripcion
---     WHERE i.id_usuario = 5 AND q.estado_cuota = 'VENCIDA'
--- ) AS al_dia;
-
--- 5) Cursos activos con su horario y aula
--- SELECT c.nombre_curso, h.dia, h.hora_inicio, h.hora_fin, a.nombre_aula
--- FROM curso c
--- JOIN horario h ON h.id_curso = c.id_curso
--- JOIN aula a    ON a.id_aula = h.id_aula
--- WHERE c.activo = TRUE AND h.activo = TRUE;
-
--- 6) Devolver un instrumento (el trigger lo deja DISPONIBLE)
--- UPDATE prestamo_instrumento
--- SET estado_prestamo = 'DEVUELTO', fecha_devolucion_real = CURRENT_TIMESTAMP
--- WHERE id_prestamo = 2;
-
--- 7) Aprobar un evento (solo un usuario con cargo DIRECTOR)
--- UPDATE evento
--- SET estado_evento = 'APROBADO', id_usuario_aprobador = 1, fecha_aprobacion = CURRENT_TIMESTAMP
--- WHERE id_evento = 2;
-
--- 8) PAGO CON EL QR FIJO (lo que hará el backend, todo en UNA transacción)
---    a) El estudiante (o la secretaria) registra el comprobante: queda PENDIENTE
--- INSERT INTO transaccion (id_pago, metodo_pago, estado_transaccion, nro_comprobante, url_comprobante)
--- VALUES (4, 'QR', 'PENDIENTE', 'QR-20261016-0001', '/comprobantes/2026/10/pago-4.jpg');
---    b) La secretaria verifica en el banco y APRUEBA (la cuota pasa a PAGADA)
--- BEGIN;
---   UPDATE transaccion
---   SET estado_transaccion = 'APROBADA', id_usuario = 13,
---       monto_recibido = 200.00, fecha_confirmacion = CURRENT_TIMESTAMP
---   WHERE nro_comprobante = 'QR-20261016-0001' AND estado_transaccion = 'PENDIENTE';
---   UPDATE cuota SET estado_cuota = 'PAGADA'
---   WHERE id_cuota = (SELECT id_cuota FROM pago WHERE id_pago = 4);
--- COMMIT;
---    c) O la RECHAZA indicando el motivo
--- UPDATE transaccion
--- SET estado_transaccion = 'RECHAZADA', id_usuario = 13, codigo_error = 'MONTO_INCORRECTO',
---     observaciones = 'El monto del comprobante no coincide con la cuota.'
--- WHERE nro_comprobante = 'QR-20261016-0001' AND estado_transaccion = 'PENDIENTE';
---    d) Pantalla de la secretaria: pagos por verificar
--- SELECT t.id_transaccion, u.nombre_completo, p.concepto, p.monto_total, t.nro_comprobante, t.url_comprobante
--- FROM transaccion t
--- JOIN pago p    ON p.id_pago = t.id_pago
--- JOIN usuario u ON u.id_usuario = p.id_usuario
--- WHERE t.estado_transaccion = 'PENDIENTE'
--- ORDER BY t.fecha_hora;
-
--- ============================================================
--- DE INVITADO A ESTUDIANTE (lo hace el backend; así se vería a mano)
--- El orden importa: primero el rol, porque el trigger trg_estudiante_rol
--- exige que el usuario ya sea ESTUDIANTE al insertar en estudiante.
--- ============================================================
--- BEGIN;
--- UPDATE usuario SET id_rol = (SELECT id_rol FROM rol WHERE nombre_rol = 'ESTUDIANTE')
---  WHERE correo = 'invitado@correo.com';
--- INSERT INTO estudiante (id_usuario) SELECT id_usuario FROM usuario WHERE correo = 'invitado@correo.com';
--- COMMIT;
-
--- ============================================================
--- RESUMEN DE REGISTROS
--- ============================================================
 
 SELECT 'rol' AS tabla, COUNT(*) AS registros FROM rol
 UNION ALL SELECT 'usuario',              COUNT(*) FROM usuario

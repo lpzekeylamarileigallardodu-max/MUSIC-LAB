@@ -5,7 +5,6 @@ title Academia Jaime Gallardo - Arranque
 cd /d "%~dp0"
 if not "%~1"=="_log" (
   set "LOG=%~dp0iniciar.log"
-  rem Si el log esta bloqueado por otro proceso, usa uno nuevo
   ( >>"%~dp0iniciar.log" echo. ) 2>nul || set "LOG=%~dp0iniciar_%RANDOM%.log"
   "%ComSpec%" /c ""%~f0" _log" > "!LOG!" 2>&1
   type "!LOG!"
@@ -13,11 +12,9 @@ if not "%~1"=="_log" (
   exit /b
 )
 
-rem ==== Config: la clave sale de backend\src\main\resources\application.yaml ====
 set "DB_NAME=academia_jaime_gallardo"
 set "DB_USER=postgres"
 set "DB_PASS="
-rem La clave se lee del application.yaml (la primera linea "password:" es la de la base)
 for /f "tokens=1,* delims=:" %%a in ('findstr /r /c:"^ *password:" "backend\src\main\resources\application.yaml"') do if not defined DB_PASS set "DB_PASS=%%b"
 for %%p in (!DB_PASS!) do set "DB_PASS=%%~p"
 set "DB_PORT=5433"
@@ -32,7 +29,6 @@ echo.
 
 set "FALTA_REINICIO=0"
 
-rem ---------- 1) Java 21 ----------
 echo [1/4] Revisando Java 21...
 set "JAVA_OK=0"
 where java >nul 2>&1 && (
@@ -47,7 +43,6 @@ if "!JAVA_OK!"=="0" (
   echo      OK - Java !JV!
 )
 
-rem ---------- 2) Node.js ----------
 echo [2/4] Revisando Node.js...
 where node >nul 2>&1 && (
   for /f %%v in ('node -v') do echo      OK - Node %%v
@@ -57,7 +52,6 @@ where node >nul 2>&1 && (
   set "FALTA_REINICIO=1"
 )
 
-rem ---------- 3) Docker (la base de datos corre en un contenedor) ----------
 echo [3/4] Revisando Docker...
 where docker >nul 2>&1 || (
   echo      No hay Docker. Instalando Docker Desktop con winget...
@@ -91,8 +85,6 @@ goto esperaDocker
 :dockerListo
 echo      OK - Docker listo
 
-rem ---------- 4) Base de datos en Docker ----------
-rem La primera vez el contenedor carga database\academia_jaime_gallardo_db.sql solo.
 echo [4/4] Levantando la base de datos (PostgreSQL 16 en Docker, puerto %DB_PORT%)...
 docker compose up -d --remove-orphans db
 if errorlevel 1 ( echo  [X] No se pudo levantar el contenedor de la base. & exit /b 1 )
@@ -109,7 +101,6 @@ docker compose exec -T db psql -U %DB_USER% -d %DB_NAME% -tAc "select count(*) f
 set /p TABLAS=<"%TEMP%\ajg_tablas.txt"
 echo      OK - base lista con !TABLAS! tablas
 
-rem ---------- Arrancar ----------
 echo.
 echo Arrancando backend ^(puerto 8080^) en otra ventana...
 start "Backend - Spring Boot" cmd /c "cd /d "%~dp0backend" && gradlew.bat bootRun --no-daemon <nul > "%~dp0backend.log" 2>&1"

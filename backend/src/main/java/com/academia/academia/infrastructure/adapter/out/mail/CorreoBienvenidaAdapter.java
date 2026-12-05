@@ -47,7 +47,6 @@ public class CorreoBienvenidaAdapter implements NotificadorCorreoPuerto {
             </head>
             <body class="fondo" style="margin:0;padding:0;background:#f4f6fa;">
 
-              <!-- Texto de vista previa (lo que se ve junto al asunto en la bandeja) -->
               <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
                 Tu cuenta ya está lista: mira los horarios y agenda tu clase de prueba.
               </div>
@@ -61,7 +60,6 @@ public class CorreoBienvenidaAdapter implements NotificadorCorreoPuerto {
                            bgcolor="#ffffff"
                            style="width:600px;max-width:600px;background:#ffffff;border:1px solid #e3e8f0;border-radius:14px;overflow:hidden;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 
-                      <!-- Cabecera -->
                       <tr>
                         <td class="pad cabecera" bgcolor="#ffffff" style="background:#ffffff;padding:26px 36px;">
                           <table role="presentation" cellpadding="0" cellspacing="0" border="0">
@@ -78,7 +76,6 @@ public class CorreoBienvenidaAdapter implements NotificadorCorreoPuerto {
                       </tr>
                       <tr><td height="4" bgcolor="#f5a623" style="height:4px;line-height:4px;font-size:4px;background:#f5a623;">&nbsp;</td></tr>
 
-                      <!-- Saludo -->
                       <tr>
                         <td class="pad" style="padding:36px 36px 8px 36px;">
                           <div class="suave" style="color:#6b7690;font-size:14px;margin-bottom:6px;">Hola, {{nombre}}</div>
@@ -90,7 +87,6 @@ public class CorreoBienvenidaAdapter implements NotificadorCorreoPuerto {
                         </td>
                       </tr>
 
-                      <!-- Pasos -->
                       <tr>
                         <td class="pad" style="padding:20px 36px 4px 36px;">
                           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -125,7 +121,6 @@ public class CorreoBienvenidaAdapter implements NotificadorCorreoPuerto {
                         </td>
                       </tr>
 
-                      <!-- Botón -->
                       <tr>
                         <td class="pad" align="center" style="padding:30px 36px 8px 36px;">
                           <table role="presentation" cellpadding="0" cellspacing="0" border="0">
@@ -141,7 +136,6 @@ public class CorreoBienvenidaAdapter implements NotificadorCorreoPuerto {
                         </td>
                       </tr>
 
-                      <!-- Cierre -->
                       <tr>
                         <td class="pad" style="padding:22px 36px 34px 36px;">
                           <p class="texto" style="color:#1f2a44;font-size:15px;line-height:1.65;margin:0;">
@@ -153,7 +147,6 @@ public class CorreoBienvenidaAdapter implements NotificadorCorreoPuerto {
                         </td>
                       </tr>
 
-                      <!-- Pie -->
                       <tr>
                         <td class="pad pie" bgcolor="#f8fafc" style="background:#f8fafc;border-top:1px solid #e3e8f0;padding:20px 36px;">
                           <p class="suave" style="color:#6b7690;font-size:12px;line-height:1.6;margin:0;">

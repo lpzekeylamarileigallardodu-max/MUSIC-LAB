@@ -17,7 +17,3 @@ Para comprobar que todo responde: doble clic en `PROBAR.bat` (resultado en `prue
 Correo (bienvenida y recuperar contraseña): variables de entorno `MAIL_USERNAME` y `MAIL_PASSWORD` (Gmail + clave de aplicación). Sin eso, el enlace de recuperación sale en la consola del backend.
 
 Google Drive (opcional): con las variables `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` y `GOOGLE_DRIVE_REFRESH_TOKEN`, los comprobantes y el material se suben a Drive y la base solo guarda el link. Sin ellas se guardan en la carpeta `uploads`.
-
-## Documentación
-- `CAMBIOS_OBSERVACIONES.md`: qué se hizo por cada observación del ingeniero.
-- `CAMBIOS_PANEL_DOCENTE.md`: cambios del panel docente.
